@@ -1,0 +1,337 @@
+.serverhall {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 230px;
+  height: 100%;
+  overflow: hidden;
+  background: #0e1a28;
+  color: #dfeaf6;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.aisle {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: linear-gradient(90deg, #111d29, #233447 45%, #101c29);
+}
+.aislehead,
+.aislehead b,
+.rackdetail h3,
+.rackdetail button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.aislehead {
+  justify-content: space-between;
+  background: #192e42;
+  padding: 14px 22px;
+  border-bottom: 1px solid #3b5065;
+}
+.rackscroll {
+  overflow: auto;
+  flex: 1;
+  display: grid;
+  align-items: center;
+}
+.cabinet {
+  width: 100%;
+  min-width: 560px;
+  max-height: 100%;
+  margin: auto;
+  font:
+    12px Consolas,
+    monospace;
+  fill: #b9d7ed;
+  touch-action: pan-x pan-y;
+  user-select: none;
+}
+.unitname {
+  font-weight: 700;
+  fill: #e9f0fa;
+}
+.rackunit {
+  cursor: pointer;
+}
+.rackunit:hover > rect:first-child,
+.rackunit:focus > rect:first-child {
+  stroke: #70f5da;
+  stroke-width: 2;
+}
+.rackplug {
+  cursor: grab;
+  touch-action: none;
+}
+.rackplug:active {
+  cursor: grabbing;
+}
+.lamp {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  background: #d79656;
+  border-radius: 50%;
+  margin-right: 5px;
+}
+.lamp.online {
+  background: #4bdbab;
+  box-shadow: 0 0 5px #36dda27a;
+}
+.rackdetail {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  overflow: auto;
+  padding: 21px 16px;
+  border-left: 1px solid #31495e;
+  background: #142539;
+}
+.rackdetail h2 {
+  font-size: 17px;
+  color: white;
+}
+.rackdetail small,
+.rackdetail p {
+  color: #a4bdd4;
+}
+.rackdetail h3 {
+  margin-top: 12px;
+  border-top: 1px solid #364559;
+  padding-top: 15px;
+  font-size: 13px;
+}
+.rackdetail button {
+  justify-content: space-between;
+  background: #215797;
+  border-radius: 4px;
+  padding: 8px 10px;
+  color: #f6fbff;
+}
+.rackdetail button.portline {
+  background: #20354a;
+  font-family: Consolas, monospace;
+}
+.rackdetail button:hover {
+  background: #2667ad;
+}
+.officemode {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.officebox {
+  padding: 14px 0;
+  border-bottom: 1px solid #dbe5ef;
+  font-size: 13px;
+}
+.officebox button {
+  padding: 7px;
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  align-items: center;
+  color: #174da5;
+}
+.officebox button:hover {
+  background: #edf5ff;
+}
+.officebox .lamp:not(.online) {
+  background: #d37731;
+}
+.workingpath {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 15px;
+  font-size: 13px;
+}
+.workingpath button {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.workingpath button:first-child {
+  flex: 1;
+  min-width: 185px;
+  justify-content: flex-start;
+}
+.workingpath .link {
+  font-size: 13px;
+}
+.workingpath small {
+  display: inline-block;
+}
+@media (max-width: 940px) {
+  .serverhall {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(350px, 62%) minmax(140px, 1fr);
+    overflow: auto;
+  }
+  .rackdetail {
+    display: block;
+  }
+  .rackdetail > * {
+    margin: 6px 0;
+  }
+  .rackdetail button {
+    width: 100%;
+  }
+  .cabinet {
+    max-height: none;
+    min-width: 492px;
+  }
+}
+
+.desktop .bootwizard {
+  max-height: 96%;
+  overflow: auto;
+  color: #142640;
+  text-align: left;
+}
+.bootwizard .setupdisks {
+  display: grid;
+  gap: 2px;
+}
+.bootwizard .setupdisks button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px;
+  border: 1px solid #d6dee8;
+  background: #f7f9fc;
+  text-align: left;
+  font-size: 13px;
+}
+.bootwizard .setupdisks button.chosen {
+  background: #d9efff;
+  border-color: #1671bb;
+}
+.setupdisks span {
+  margin-left: auto;
+}
+.bootwizard button.ok {
+  background: #1063ab;
+  color: white;
+  padding: 8px 13px;
+}
+.bootwizard progress {
+  width: 100%;
+  accent-color: #24814e;
+}
+
+.device .patchgrip {
+  position: absolute;
+  right: -9px;
+  top: -7px;
+  display: grid;
+  place-items: center;
+  background: #eaf3ff;
+  border: 1px solid #6f97c9;
+  color: #154986;
+  border-radius: 5px;
+  width: 24px;
+  height: 22px;
+  touch-action: none;
+  cursor: grab;
+}
+.device .patchgrip:active {
+  cursor: grabbing;
+}
+.netbar span svg {
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.webshell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: white;
+  font-size: 13px;
+}
+.webshell form {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 9px;
+  background: #eef3f8;
+}
+.webshell input {
+  flex: 1;
+  min-width: 50px;
+  border: 1px solid #bfc9d3;
+  border-radius: 20px;
+  background: white;
+  padding: 6px 16px;
+}
+.webshell button {
+  padding: 6px 9px;
+  border-radius: 5px;
+}
+.webshell button:hover {
+  background: #d8e6ff;
+}
+.webshell section {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 14px;
+  flex: 1;
+  padding: 7%;
+  overflow: auto;
+}
+.webshell section button {
+  background: #1564bb;
+  color: white;
+}
+.webshell footer {
+  padding: 9px 12px;
+  border-top: 1px solid #dce4ef;
+  color: #48596e;
+}
+
+.station .locate,
+.osdialog .locate,
+[role='menu'] .locate {
+  outline: 3px solid #eaaa13 !important;
+  outline-offset: -1px;
+  background-color: #ffefb8 !important;
+  color: #162b42 !important;
+}
+.tourlink {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #155ac9;
+  margin-top: 7px;
+}
+.tourstep {
+  background: #eef5ff;
+  padding: 10px 12px;
+  border-radius: 6px;
+  font-weight: 500;
+  margin-top: 8px;
+  color: #122f5c;
+}
+.tourstep small {
+  color: #396180;
+}
+.tourstep b {
+  display: block;
+  margin: 6px 0;
+}
+.tourstep div {
+  display: flex;
+  gap: 10px;
+  font-size: 12px;
+}
+.tourstep button {
+  color: #1859b6;
+}
+.tourstep button:first-child {
+  margin-right: auto;
+  color: #526982;
+}

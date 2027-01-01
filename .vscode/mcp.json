@@ -1,0 +1,9 @@
+{
+  "servers": {
+    "it_lab": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["--use-system-ca", "${workspaceFolder}/.codex/labdesk-mcp/stdio.js"]
+    }
+  }
+}

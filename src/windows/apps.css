@@ -1,0 +1,888 @@
+.win {
+  position: absolute;
+  top: 8%;
+  left: 14%;
+  width: 79%;
+  height: 76%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #73839b87;
+  border-radius: 8px;
+  background: white;
+  box-shadow: 0 5px 16px #10213535;
+  max-width: 100%;
+  max-height: calc(100% - 48px);
+}
+.win.front {
+  box-shadow:
+    0 16px 45px #0d1e4645,
+    0 3px 10px #0f234e33;
+}
+.win.max {
+  inset: 0 0 48px;
+  width: auto;
+  height: auto;
+  border: none;
+  border-radius: 0;
+}
+.win.cmdwin {
+  width: 70%;
+  height: 65%;
+  top: 13%;
+  left: 17%;
+}
+.win.cmdwin.max {
+  width: auto;
+  height: auto;
+  inset: 0 0 48px;
+}
+.serverdesk .win,
+.serverdesk .osdialog {
+  border-radius: 0;
+}
+.titlebar,
+.dialogtitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 35px;
+  flex-shrink: 0;
+  background: #f1f4f9;
+  user-select: none;
+  padding-left: 11px;
+  color: #222;
+  touch-action: none;
+  cursor: move;
+}
+.titlebar strong {
+  font-weight: 400;
+  font-size: 12px;
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.titlebar button,
+.dialogtitle button {
+  display: grid;
+  place-items: center;
+  width: 39px;
+  height: 100%;
+  margin-left: -8px;
+}
+.titlebar button:hover,
+.dialogtitle button:hover {
+  background: #d7dce4;
+}
+.titlebar button:last-child:hover,
+.dialogtitle button:hover {
+  background: #c82b35;
+  color: white;
+}
+.titlebar svg,
+.dialogtitle svg {
+  stroke-width: 1.5;
+}
+.resizer {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 18px;
+  height: 18px;
+  cursor: nwse-resize;
+  touch-action: none;
+  z-index: 3;
+}
+.resizer:after {
+  position: absolute;
+  inset: 6px 0 0 6px;
+  content: '';
+  pointer-events: none;
+  background: repeating-linear-gradient(-45deg, #a4a8b2 0 1px, transparent 1px 4px);
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+}
+.appbody {
+  min-height: 0;
+  flex: 1;
+  position: relative;
+  overflow: auto;
+  container-type: inline-size;
+}
+.desktop p,
+.osveil p {
+  font-size: 13px;
+  color: #374052;
+  line-height: 1.5;
+}
+.desktop h2,
+.desktop h3 {
+  letter-spacing: normal;
+  font-weight: 530;
+}
+.desktop h2 {
+  font-size: 21px;
+}
+.desktop .btn,
+.appsheet > button,
+.osdialog footer button,
+.openitem,
+.osdata button,
+.warnline button {
+  font:
+    13px 'Segoe UI',
+    sans-serif;
+  border-radius: 3px;
+  min-height: 27px;
+  padding: 5px 13px;
+  background: #f9fafb;
+  color: #161b23;
+  border: 1px solid #c8cdd4;
+  box-shadow: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: fit-content;
+}
+.desktop .btn:hover,
+.osdata button:hover,
+.appsheet > button:hover,
+.openitem:hover,
+.osdialog footer button:hover {
+  background: #ebf5ff;
+  color: #111e2c;
+  border-color: #2887c5;
+}
+.desktop form .btn,
+.osdialog footer .ok {
+  background: #086eb8;
+  color: #fff;
+  border-color: #0669ad;
+}
+.desktop form .btn:hover,
+.osdialog footer .ok:hover {
+  background: #015999;
+  color: #fff;
+}
+.desktop label,
+.osveil label {
+  font-size: 13px;
+  font-weight: 400;
+  color: #1a2533;
+}
+.desktop
+  :is(.appsheet, .osdialog, .wizard, .details, .serverpage, .setup)
+  input:not([type='checkbox'], [type='range']),
+.desktop select {
+  border-radius: 3px;
+  background: white;
+  border: 1px solid #b6bdc6;
+  color: #222;
+  padding: 5px 8px;
+  min-height: 29px;
+  font-size: 13px;
+}
+.desktop input[type='checkbox'] {
+  width: 15px;
+  height: 15px;
+  accent-color: #0672c1;
+  margin: 0;
+}
+.desktop .formgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(162px, 100%), 1fr));
+  gap: 12px;
+}
+.desktop .formgrid button {
+  height: 31px;
+}
+.desktop .field.checkfield {
+  align-self: center;
+}
+.desktop .stack {
+  gap: 12px;
+}
+.osveil {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #1320391c;
+  z-index: 57;
+  overflow: auto;
+}
+.osdialog {
+  width: min(402px, 95%);
+  max-height: 95%;
+  background: white;
+  border-radius: 6px;
+  box-shadow:
+    0 9px 36px #001c4240,
+    0 0 0 1px #061b3940;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+}
+.dialogtitle {
+  cursor: default;
+  background: #f5f5f5;
+  color: #111;
+  justify-content: space-between;
+}
+.osdialog section {
+  padding: 19px;
+  display: flex;
+  gap: 12px;
+  flex-direction: column;
+  overflow: auto;
+  align-items: stretch;
+}
+.osdialog footer {
+  padding: 10px 16px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  background: #f3f3f3;
+  border-top: 1px solid #ddd;
+}
+.osdialog footer button {
+  min-width: 80px;
+}
+.console {
+  height: 100%;
+  overflow: auto;
+  background: #0a0a0a;
+  color: #eee;
+  font:
+    15px/1.38 Consolas,
+    'Courier New',
+    monospace;
+  padding: 7px 10px;
+  cursor: text;
+}
+.console pre {
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.console form {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+.console form input:not([type='checkbox']) {
+  width: 0;
+  flex: 1;
+  min-width: 62px;
+  padding: 0;
+  border: none;
+  color: inherit;
+  font: inherit;
+  box-shadow: none;
+  background: transparent;
+  border-radius: 0;
+}
+.ps {
+  background: #062454;
+  color: #fff;
+}
+.ps .entered,
+.ps form input:not([type='checkbox']) {
+  color: #fff18d;
+}
+.psError {
+  color: #ff9c99;
+}
+.appsheet {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  min-width: 0;
+}
+.appsheet h2 {
+  margin: 0 0 4px;
+}
+.appsheet b {
+  font-weight: 600;
+}
+.split,
+.mmcmain {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
+}
+.split aside,
+.mmcmain aside {
+  overflow: auto;
+  flex: 0 0 clamp(155px, 27%, 220px);
+  min-height: 0;
+  background: #f6f8fa;
+  padding: 9px 6px;
+  border-right: 1px solid #dee2e6;
+}
+.split aside button,
+.mmcmain aside button,
+.mmcmain aside strong {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  text-align: left;
+  padding: 8px;
+  gap: 9px;
+  line-height: 1.32;
+  white-space: normal;
+  color: #1c2939;
+}
+.split section,
+.mmcmain section {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+}
+.split aside button:hover,
+.mmcmain aside button:hover,
+.osdata tbody tr:hover {
+  background: #e5f3ff;
+}
+.split aside .sel,
+.mmcmain aside .sel,
+.osdata tbody .sel {
+  background: #cce8ff;
+}
+.settingsapp,
+.tasks {
+  height: 100%;
+  background: #f3f6fa;
+}
+.settingsapp aside {
+  background: #eaf0f8;
+  flex-basis: clamp(170px, 30%, 240px);
+  padding: 10px;
+}
+.settingsapp aside button,
+.tasks aside button {
+  margin-bottom: 3px;
+  border-radius: 4px;
+}
+.settingsapp aside button.sel,
+.tasks aside button.sel {
+  background: #dbe6f2;
+  box-shadow: inset 3px 0 #1376ba;
+}
+.desktop .settingsapp aside input {
+  padding: 6px 8px;
+  font-size: 12px;
+  border-radius: 4px;
+  margin: 12px 0;
+}
+.identity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px;
+  overflow-wrap: anywhere;
+}
+.identity small {
+  font-size: 11px;
+}
+.settingsapp .appsheet {
+  gap: 9px;
+}
+.settingsapp .appsheet > .settingrow,
+.settingsapp .appsheet > .btn,
+.settingsapp section > .field {
+  width: 100%;
+  border: 1px solid #e0e3e7;
+  border-radius: 4px;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: flex-start;
+  text-align: left;
+  min-height: 44px;
+  padding: 12px;
+}
+.settingsapp .appsheet button:hover {
+  background: #e8edf5;
+}
+.settingsapp .settingrow svg:last-child {
+  margin-left: auto;
+}
+.wallpreview {
+  position: static;
+  aspect-ratio: 2;
+  max-height: 165px;
+  z-index: 0;
+}
+.panelapp h2,
+.panelapp button,
+.serverpage button {
+  color: #096bb4;
+}
+.cpitems {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+  gap: 22px;
+}
+.cpitems section {
+  display: flex;
+  gap: 13px;
+}
+.cpitems button {
+  display: block;
+  font-size: 13px;
+  text-align: left;
+}
+.cpitems button:hover,
+.serverpage button:hover {
+  text-decoration: underline;
+}
+.cpitems button:first-child {
+  font-size: 16px;
+  color: #147c32;
+}
+.tasks section {
+  background: white;
+}
+.tmheading {
+  padding: 12px;
+  display: flex;
+  justify-content: space-between;
+}
+.meter {
+  border: 1px solid #2699b8;
+  height: 32px;
+  background: repeating-linear-gradient(90deg, #e1f2f6 0 1px, transparent 1px 10%);
+}
+.meter div {
+  background: #98d7ee8a;
+  border-right: 2px solid #189cc5;
+  height: 100%;
+}
+.osdata {
+  overflow: auto;
+  min-height: 52px;
+}
+.osdata table {
+  font-size: 12.5px;
+  table-layout: auto;
+  white-space: nowrap;
+  border-spacing: 0;
+}
+.osdata :is(th, td) {
+  font-size: 12.5px;
+  background: transparent;
+  padding: 4px 9px;
+  border: none;
+  line-height: 1.35;
+}
+.osdata th {
+  font-weight: 400;
+  border-right: 1px solid #e2e4eb;
+  border-bottom: 1px solid #dedfe2;
+  color: #3f5468;
+  background: #fafbfd;
+  position: sticky;
+  top: 0;
+  text-align: left;
+}
+.osdata .sel {
+  outline: 1px solid #92c8ef;
+  outline-offset: -1px;
+}
+.osdata button {
+  padding: 2px 8px;
+  min-height: 22px;
+}
+.osblank {
+  padding: 13px;
+  text-align: center;
+  color: #545c68;
+}
+.openitem {
+  margin: 10px;
+}
+.mmc,
+.manager,
+.explorer {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  height: 100%;
+}
+.mmc {
+  font-size: 12.5px;
+}
+.mmcbar,
+.mmctools,
+.explorertools,
+.explorerbar,
+.managerbar,
+.serverlinks {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+.mmcbar,
+.mmctools,
+.explorertools {
+  background: #f7f8fa;
+  border-bottom: 1px solid #d7dce1;
+  padding: 2px 5px;
+}
+.mmcbar button,
+.mmctools button,
+.explorertools button,
+.managerbar button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 6px;
+}
+.mmctools svg,
+.explorertools svg,
+.explorerbar svg {
+  width: 16px;
+  height: 16px;
+  color: #206db0;
+}
+.mmcbar button:hover,
+.mmctools button:hover,
+.explorertools button:hover {
+  background: #d2e9ff;
+}
+.mmcmain aside {
+  background: white;
+  border-right: 3px double #c7c8cb;
+  padding: 4px;
+  flex-basis: clamp(144px, 25%, 226px);
+}
+.mmcmain aside button,
+.mmcmain aside strong {
+  gap: 3px;
+  padding: 3px 2px;
+  white-space: nowrap;
+}
+.mmccaption {
+  background: #687c92;
+  color: white;
+  padding: 4px 9px;
+  font-size: 14px;
+}
+.details {
+  padding: 10px;
+  border-top: 1px solid #ddd;
+  overflow-wrap: anywhere;
+}
+.managerbar {
+  background: #25384c;
+  padding: 7px 12px;
+  color: white;
+  gap: 10px;
+}
+.managerbar b {
+  font-weight: 450;
+  font-size: 16px;
+  flex: 1;
+}
+.managerbar button:hover {
+  background: #1366af;
+}
+.manager aside {
+  background: #f1f1f1;
+  padding: 4px 0;
+  flex-basis: 22%;
+}
+.manager aside button.sel {
+  background: #0778bf;
+  color: white;
+}
+.serverpage {
+  padding: 14px 18px;
+}
+.serverpage h3 {
+  font-size: 17px;
+  color: #21557f;
+  border-bottom: 1px solid #92afc8;
+  padding-bottom: 4px;
+  margin: 12px 0;
+}
+.serverpage h3:first-child {
+  margin-top: 0;
+}
+.quickstart {
+  display: flex;
+  background: #f0f1f1;
+  box-shadow: inset 0 0 0 1px #ccc;
+}
+.quickstart b {
+  background: #b05017;
+  color: white;
+  font-weight: 500;
+  padding: 13px 10px;
+  font-size: 12px;
+}
+.quickstart > div {
+  padding: 8px;
+}
+.quickstart button {
+  display: block;
+  text-align: left;
+  padding: 5px;
+}
+.quickstart button span {
+  margin-right: 8px;
+  color: #606873;
+}
+.rolegrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+}
+.rolegrid button {
+  border: 1px solid #acb5bd;
+  text-align: left;
+}
+.rolegrid button > span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: #eee;
+  color: #3a4652;
+  padding: 7px;
+  font-size: 14px;
+}
+.rolegrid small {
+  padding: 7px;
+  border-top: 4px solid #419237;
+}
+.warnline {
+  display: block;
+  background: #fff6d4;
+  padding: 9px;
+  border: 1px solid #e7b949;
+  margin: 10px 0;
+  width: 100%;
+  text-align: left;
+}
+.serverlinks {
+  flex-wrap: wrap;
+  padding: 12px;
+  gap: 15px;
+}
+.wizard {
+  width: min(470px, 96%);
+  border-radius: 0;
+}
+.wizard section {
+  gap: 9px;
+}
+.wizard h2 {
+  color: #0e609d;
+}
+.wizard progress,
+.drives progress {
+  width: 100%;
+  height: 12px;
+  accent-color: #0a7ac3;
+}
+.explorerbar {
+  padding: 7px 10px;
+  background: #f4f6f8;
+  gap: 11px;
+}
+.explorerbar span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  overflow: hidden;
+  background: white;
+  border-radius: 4px;
+  padding: 6px 9px;
+}
+.desktop .explorerbar input {
+  width: 29%;
+  padding: 6px 9px;
+  border-radius: 4px;
+}
+.explorertools {
+  background: white;
+  padding: 6px 10px;
+}
+.explorer footer {
+  padding: 4px 12px;
+  background: #f5f5f5;
+}
+.drives {
+  display: flex;
+  flex-wrap: wrap;
+}
+.drives button {
+  padding: 15px;
+  display: flex;
+  text-align: left;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+}
+.drives progress {
+  display: block;
+  appearance: none;
+}
+.drives progress::-webkit-progress-bar {
+  background: #dcdcdc;
+}
+.drives progress::-webkit-progress-value {
+  background: #1673b6;
+}
+@container (max-width:730px) {
+  .win,
+  .win.cmdwin {
+    width: 95%;
+    left: 2.5%;
+    height: 82%;
+    top: 4%;
+  }
+  .win.max,
+  .win.cmdwin.max {
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: calc(100% - 48px);
+  }
+  .console {
+    font-size: 13px;
+  }
+}
+@container (max-width:510px) {
+  .split,
+  .mmcmain {
+    flex-direction: column;
+  }
+  .split aside,
+  .mmcmain aside,
+  .manager aside {
+    flex: 0 0 auto;
+    display: flex;
+    white-space: nowrap;
+    max-width: 100%;
+    padding: 4px;
+    gap: 4px;
+    flex-direction: row;
+    align-items: center;
+    border-bottom: 1px solid #ddd;
+  }
+  .split aside button,
+  .mmcmain aside button,
+  .mmcmain aside strong {
+    white-space: nowrap;
+    width: auto;
+    gap: 5px;
+    padding: 6px;
+  }
+  .settingsapp aside .identity,
+  .settingsapp aside input {
+    display: none;
+  }
+  .appsheet,
+  .serverpage {
+    padding: 11px;
+  }
+  .quickstart b {
+    display: none;
+  }
+  .managerbar b {
+    font-size: 12px;
+    min-width: 70px;
+    white-space: normal;
+  }
+  .managerbar {
+    gap: 4px;
+    padding: 4px;
+  }
+  .managerbar button {
+    font-size: 12px;
+  }
+  .desktop .formgrid {
+    grid-template-columns: 1fr;
+  }
+  .osdialog section {
+    gap: 7px;
+  }
+  .desktop h2 {
+    font-size: 17px;
+  }
+}
+
+.bootwizard {
+  width: min(560px, 96%);
+  background: white;
+  box-shadow: 0 12px 45px #06163477;
+}
+.bootwizard .dialogtitle {
+  justify-content: flex-start;
+  padding-inline: 12px;
+}
+.bootwizard > section {
+  padding: 30px;
+  min-height: 250px;
+  display: grid;
+  gap: 20px;
+}
+.bootwizard h2 {
+  color: #0766ac;
+}
+.bootwizard .driveinfo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  background: #eaf5ff;
+  border: 1px solid #5ba4d4;
+}
+.bootwizard footer {
+  padding: 12px 28px;
+  border-top: 1px solid #d9dfe7;
+  background: #f4f6fa;
+  display: flex;
+  gap: 8px;
+}
+.bootwizard footer span {
+  background: #c5cdd9;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  color: white;
+}
+.bootwizard footer .complete {
+  background: #126ea2;
+}
+.bios {
+  font:
+    14px Consolas,
+    monospace;
+  background: #152760;
+  color: white;
+}
+.bios h2,
+.bios label,
+.bios p {
+  color: white;
+}
+.bios .dialogtitle {
+  background: #a4d5e4;
+}
+.bios footer {
+  background: #13214d;
+}
