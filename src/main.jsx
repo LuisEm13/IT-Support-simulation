@@ -307,7 +307,7 @@ function App() {
         {mobile && <div className="shade" onClick={() => menu(false)} />}
         <aside className="sidebar">
           <button onClick={() => go('dashboard')} className="brand">
-            <img src="/logo.svg" alt="" />
+            <img src={import.meta.env.BASE_URL + 'logo.svg'} alt="" />
             <span>LabDesk</span>
           </button>
           <nav>

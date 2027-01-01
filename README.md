@@ -12,6 +12,12 @@ Run `npm ci` in the project directory if dependencies are missing.
 
 Local mode saves progress in this browser on this address and disables Supabase. Clearing site data removes local attempts. **Restart lab** replaces the attempt and stages the initial task again. Changes already made in the shared office can still affect other labs.
 
+## GitHub Pages
+
+[Open LabDesk on GitHub Pages](https://luisem13.github.io/IT-Support-simulation/). The repository serves the root of the `gh-pages` branch. Keep source code on `main`. Run `npm run build:pages` and `npm run test:pages` to check the production build under the repository path. Use the same verified public Supabase settings as the local cloud preview.
+
+Run `npm run deploy` to rebuild and publish only `dist-pages`. After GitHub finishes publishing, run `npm run test:pages -- --live` to check the public site with a fresh guest session. For confirmation emails, include the full site URL with its trailing slash in the Supabase Auth redirect allowlist.
+
 ## Work in the shared office
 
 Choose **Exit lab** and open **Virtual Lab** in the sidebar. Select Guided or Practice to inspect that office. A new work order introduces its own starting fault. Repairs, configuration changes and service outages propagate to applicable open activities in the same mode. Assessments run independently and submitted results retain their original evidence. A tested cable is available across both training modes.

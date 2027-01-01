@@ -86,7 +86,10 @@ export function Auth() {
       const { data, error } = signup
         ? await db.auth.signUp({
             ...creds,
-            options: { emailRedirectTo: location.origin, data: { full_name: student.value.trim() } },
+            options: {
+              emailRedirectTo: location.origin + import.meta.env.BASE_URL,
+              data: { full_name: student.value.trim() },
+            },
           })
         : await db.auth.signInWithPassword(creds)
       if (error) set(error.message)

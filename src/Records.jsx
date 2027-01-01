@@ -3,6 +3,7 @@ import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGri
 import { Award, Download, Trophy, ArrowRight } from 'lucide-react'
 import { useLab, Header, Button, Badge, getProgress, Modal } from './ui'
 import { labs } from './engine/catalog'
+const certificateUrl = (id) => location.origin + import.meta.env.BASE_URL + '#verify/' + encodeURIComponent(id)
 async function download(c) {
   const { jsPDF } = await import('jspdf'),
     pdf = new jsPDF({ orientation: 'landscape' })
@@ -19,7 +20,7 @@ async function download(c) {
   draw(c.title, 132, 21, '#8bd4ff')
   draw('Practical assessment passed on ' + new Date(c.date).toLocaleDateString(), 150, 13)
   draw('Verification ID   ' + c.id, 174, 11)
-  const url = location.origin + '/#verify/' + c.id
+  const url = certificateUrl(c.id)
   draw(url, 184, 9)
   pdf.link(30, 176, 237, 13, { url })
   pdf.save('LabDesk-' + c.lab + '.pdf')
@@ -53,7 +54,7 @@ export default function Records({ page }) {
               <h3>{c.title}</h3>
               <strong>{c.name}</strong>
               <p>Issued {new Date(c.date).toLocaleDateString()}</p>
-              <a className="link break-all" href={'/#verify/' + c.id} target="_blank" rel="noreferrer">
+              <a className="link break-all" href={certificateUrl(c.id)} target="_blank" rel="noreferrer">
                 {c.id}
               </a>
               <Button onClick={() => download(c).catch(() => say('Download failed. Try again.'))}>

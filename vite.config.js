@@ -4,8 +4,6 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig(({ mode }) => ({
-  base: '/IT-Support-simulation/',
-
   // Expose only the verified browser key.
   // Offline builds receive no credentials.
   envPrefix: [],

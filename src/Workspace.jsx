@@ -162,7 +162,7 @@ export default function Workspace() {
     <div ref={root} className={'station ' + (side ? 'withguide ' : '') + (expanded ? 'immersive' : '')}>
       <div className="labnav">
         <button className="labbrand" aria-label="Lab menu" onClick={() => show(!menu)}>
-          <img src="/logo.svg" alt="" />
+          <img src={import.meta.env.BASE_URL + 'logo.svg'} alt="" />
           <b>LabDesk</b>
           <ChevronDown size={15} />
         </button>

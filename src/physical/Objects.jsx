@@ -50,7 +50,8 @@ function Print({ line, dark }) {
   )
 }
 export function Asset({ id }) {
-  const { scene } = useGLTF('/models/' + (id === 'ram2' ? 'ram1' : id) + '.glb', false, false)
+  const model = id === 'ram2' ? 'ram1' : id
+  const { scene } = useGLTF(import.meta.env.BASE_URL + 'models/' + model + '.glb', false, false)
   const copy = useMemo(() => {
     const g = scene.clone(true)
     g.traverse((o) => {
