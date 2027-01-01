@@ -33,8 +33,10 @@ export function browse(w, d, p, fail) {
   }
   if (host === SITE && d.id === 'PC01') {
     w.evidence.web = entry.ok
+    if (w.lab === 'desk' && reason === 'DNS_PROBE_FINISHED_NXDOMAIN') w.evidence.diagnosed = true
     if (entry.ok) {
       w.evidence.site = true
+      if (w.lab === 'desk' && w.evidence.diagnosed) w.evidence.retest = true
       if (w.evidence.retest) w.evidence.verified = true
     }
   }

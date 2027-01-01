@@ -7,7 +7,16 @@ import { prepareRoom, roomAction, terminate } from './wiring.js'
 import { ios, prompt, rememberPorts, appliance } from './ios.js'
 import { administrative, logEvent, fileAction, fileSystem } from './system.js'
 import { configServices } from './services.js'
-import { respond } from './customer.js'
+import { respond, profileFor } from './customer.js'
+import {
+  classification,
+  classify,
+  closureHint,
+  documented,
+  invalidateVerification,
+  solved,
+} from './desk.js'
+export { solved, investigated } from './desk.js'
 import {
   machine,
   LAN,
@@ -101,6 +110,10 @@ export function createWorld(lab, ticket = 'dns', workshop = false) {
     w.logs.push('Security alert · PC01 · Invoice.pdf.exe detected in Downloads')
   }
   if (lab === 'desk') {
+    w.support.customer = profileFor(ticket)
+    w.support.workflow = 2
+    w.support.created = Date.now()
+    if (ticket === 'dns') w.evidence.reportedResolver = pc.dns
     if (ticket === 'login') w.users[0].locked = true
     if (ticket === 'account') {
       w.users[0].group = ''
@@ -147,47 +160,62 @@ export const cablePass = (c) =>
       side.stage === 8 && side.fault === 'None' && side.wires.every((v, j) => correctEnd(c, i)[j] === v),
   )
 
-export function solved(w) {
-  const d = w.nodes.PC01,
-    dc = w.nodes.DC01,
-    e = w.evidence
-  return {
-    dns: probe(w, d, SITE).ok && e.retest && e.verified && (!w.version || e.web),
-    login:
-      d.login === 'mia' &&
-      domainOK(w, d) &&
-      w.users.some((u) => u.name === 'mia' && !u.locked && !u.disabled),
-    printer: d.spool && !d.queue && e.print && reachable(w, d, dc),
-    dhcp: d.auto && e.renew && w.scope.active && probe(w, d, d.gateway).ok && e.gateway,
-    cable: linked(w, d) && probe(w, d, d.gateway).ok && e.gateway,
-    software: d.apps.includes('PDF Reader') && e.pdf,
-    windows: d.updater && d.updates,
-    gateway: probe(w, d, SITE).ok && e.site,
-    account: access(w, d) && !!d.opened,
-    threat: d.quarantine && !d.infected && d.adapter && e.isolated,
-  }[w.ticket]
-}
-export const investigated = (w) => {
-  const e = w.evidence
-  return {
-    dns: e.config && e.diagnosed && (!w.version || e.gateway),
-    login: e.config && e.dcPing && e.Directory,
-    printer: e.Printers && e.dcPing && e.Services,
-    dhcp: e.config && e['Network Settings'] && e['Server Manager'],
-    cable: e.config,
-    software: e.Settings,
-    windows: e.Services,
-    gateway: e.config,
-    account: e.Directory,
-    threat: e['Event Viewer'],
-  }[w.ticket]
-}
 const properName = (s) => typeof s === 'string' && /^[\w-][\w -]{0,30}$/.test(s)
 export function act(w, type, p = {}) {
+  const s = w.support
+  if (w.lab === 'desk') {
+    if (!['view', 'use', 'running', 'inspect'].includes(type)) {
+      if (s.closed && type !== 'reopen')
+        return 'This incident is closed. Reopen it before making changes.'
+      if (s.escalated && type !== 'claim')
+        return 'Reclaim this incident from Tier 2 before making changes.'
+      if (!s.claimed && !['claim', 'triage', 'classify'].includes(type))
+        return 'Claim this ticket before making changes.'
+    }
+    if (type === 'claim' && s.claimed && !s.escalated) return ''
+    if (
+      type === 'chat' &&
+      (!p.value?.trim() || p.value.length > 600 || s.chat.some((row) => p.id && row[2]?.id === p.id))
+    )
+      return ''
+  }
   const before = w.errors.length,
     d = w.nodes[w.device]
   const msg = perform(w, type, p),
     error = w.errors.length > before
+  if (w.lab === 'desk') {
+    invalidateVerification(w)
+    if (!error && type === 'power' && d.id === 'PC01' && d.on) {
+      s.restarts = (s.restarts || 0) + 1
+      d.pendingRestart = false
+    }
+    // Customer memory records visible actions, never commands, usernames or private notes.
+    if (
+      d.id === 'PC01' &&
+      [
+        'power',
+        'update',
+        'print',
+        'app',
+        'pdf',
+        'browse',
+        'login',
+        'quarantine',
+        'adapter',
+        'scan',
+      ].includes(type)
+    ) {
+      const action = type === 'power' ? (d.on ? 'restart' : 'shutdown') : type
+      s.attempts = [...(s.attempts || []), action].slice(-6)
+    }
+    if (type === 'command') recordTicket(w, 'Diagnostic command on ' + d.host)
+    if (type === 'inspect' && p.name) recordTicket(w, 'Inspected ' + p.name + ' on ' + d.host)
+    if (type === 'browse')
+      recordTicket(
+        w,
+        d.host + ' · Browser test ' + (d.browser?.pages[d.browser.index]?.ok ? 'succeeded' : 'failed'),
+      )
+  }
   if (msg) {
     logEvent(w, d, type, msg, error)
     if (w.lab === 'desk' && type !== 'running') recordTicket(w, msg)
@@ -237,12 +265,6 @@ function perform(w, type, p = {}) {
     if (msg && msg !== w.errors.at(-1)) w.logs.unshift(msg)
     return msg
   }
-  if (
-    w.lab === 'desk' &&
-    !s.claimed &&
-    !['view', 'claim', 'triage', 'chat', 'inspect', 'running', 'use'].includes(type)
-  )
-    return 'Claim this ticket before making changes.'
   if (
     [
       'dnsAdd',
@@ -299,6 +321,7 @@ function perform(w, type, p = {}) {
       if (w.nodes[p.id]) w.device = p.id
       break
     case 'inspect':
+      if (d === pc && p.name === 'Settings' && d.updates && d.updater) e.checkedUpdate = true
       if (p.name === 'Services' && d === dc && serviceOn(w, 'DHCP') && w.scope.active)
         e.dhcpVerified = true
       if (p.running) {
@@ -319,11 +342,29 @@ function perform(w, type, p = {}) {
           'Device Manager',
           'Disk Management',
         ].includes(p.name)
-      )
-        e[p.name] = true
+      ) {
+        if (w.lab !== 'desk' || (['Directory', 'Server Manager'].includes(p.name) ? d === dc : d === pc))
+          e[p.name] = true
+        if (d === pc && p.name === 'Network Settings' && w.lab === 'desk') e.config = true
+      }
       break
     case 'command': {
       const output = command(w, d, p.line, p.shell)
+      if (w.lab === 'desk' && p.shell === 'PowerShell') {
+        if (
+          d === pc &&
+          /^get-service\b/i.test(p.line.trim()) &&
+          new RegExp(
+            '(?:Running|Stopped)\\s+' + (w.ticket === 'windows' ? 'wuauserv' : 'Spooler') + '\\b',
+            'i',
+          ).test(output)
+        )
+          e.Services = true
+        if (/^get-aduser\b/i.test(p.line.trim()) && /SamAccountName\s*:\s*mia\b/i.test(output))
+          e.Directory = true
+        if (d === dc && /^get-service\b/i.test(p.line.trim()) && /Running\s+DHCPServer/i.test(output))
+          e['Server Manager'] = true
+      }
       if (
         d === dc &&
         p.shell === 'PowerShell' &&
@@ -364,8 +405,10 @@ function perform(w, type, p = {}) {
       )
         return fail('Check IPv4 fields, prefix (1–32) and VLAN (1–4094).')
       Object.assign(d, { host, ip, prefix, dns, gateway, vlan, auto })
-      if (auto && p.request) msg = renew(w, d)
-      else msg = 'Adapter settings saved.'
+      if (auto && p.request) {
+        msg = renew(w, d)
+        if (d === pc && msg.startsWith('Lease')) e.renew = true
+      } else msg = 'Adapter settings saved.'
       if (d === pc) {
         e.web = e.retest = e.verified = e.site = false
         d.opened = ''
@@ -658,6 +701,7 @@ function perform(w, type, p = {}) {
       if (!d.updater || !probe(w, d, SITE).ok)
         return fail('Check the update service and internet connection.')
       d.updates = true
+      if (d === pc) e.installedUpdate = true
       msg = 'Updates installed.'
       break
     case 'driver':
@@ -779,12 +823,17 @@ function perform(w, type, p = {}) {
       msg = install(w, p, fail)
       break
     case 'triage':
-      s.triage = p.value
+      if (!classify(w.ticket, s, 'priority', p.value)) return fail('Choose a valid priority.')
+      break
+    case 'classify':
+      if (!classify(w.ticket, s, p.field, p.value)) return fail('Review the incident details.')
+      msg = 'Incident ' + p.field + ' set to ' + p.value + ' · ' + s.triage + ' priority.'
       break
     case 'claim':
       s.assignedAt ??= Date.now()
       s.claimed = true
       s.escalated = false
+      classify(w.ticket, s, 'priority', classification(w.ticket, s).priority)
       msg = 'Ticket assigned to you.'
       break
     case 'cause':
@@ -793,35 +842,47 @@ function perform(w, type, p = {}) {
     case 'notes':
       s.notes = p.value
       break
+    case 'resolutionNote':
+      s.resolutionNote = p.value.slice(0, 2000)
+      break
     case 'chat':
-      respond(w, p.value, solved(w))
+      respond(w, p.value, solved(w), p)
       break
     case 'escalate':
-      if (s.notes.trim().length < 25)
-        return fail('Document your investigation and escalation reason (25 characters).')
-      if (s.closed) return fail('This incident is closed.')
+      if (!documented(s.notes))
+        return fail(
+          'Document your investigation and escalation reason (25 characters and four distinct words).',
+        )
       s.escalated = true
       msg = 'Escalated to Tier 2.'
       break
-    case 'close':
-      if (s.escalated) return fail('The ticket is assigned to Tier 2. Reclaim it before closing.')
-      if (
-        !solved(w) ||
-        !investigated(w) ||
-        s.cause !== t[7] ||
-        !s.confirmed ||
-        !e.asked ||
-        s.triage !== t[3] ||
-        s.notes.trim().length < 25
-      )
-        return fail(
-          'Check priority, diagnostics, root cause, service status, customer confirmation and work notes.',
-        )
+    case 'reopen':
+      if (!s.closed) return ''
+      s.previousResolutions = [...(s.previousResolutions || []), s.resolution].filter(Boolean)
+      s.closed = false
+      s.confirmed = false
+      delete s.closedAt
+      delete s.resolution
+      s.resolutionNote = ''
+      msg = 'Incident reopened. Confirm service with the customer again.'
+      break
+    case 'close': {
+      const hint = closureHint(w)
+      if (hint) return fail('Check the closure requirements. ' + hint)
       s.closedAt = Date.now()
-      s.resolution = { diagnosis: s.cause, summary: s.notes, verified: s.confirmed, time: s.closedAt }
+      s.resolution = {
+        diagnosis: s.cause,
+        summary: s.resolutionNote?.trim() || s.notes,
+        verified: s.confirmed,
+        time: s.closedAt,
+      }
+      // The deployed assessment also checks the internal work log.
+      if (!documented(s.notes))
+        s.notes = [s.notes.trim(), s.resolution.summary].filter(Boolean).join('\n')
       s.closed = true
       msg = 'Ticket closed.'
       break
+    }
   }
   if (msg) w.logs.unshift(d.host + ' · ' + msg)
   return msg

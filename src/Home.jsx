@@ -303,7 +303,7 @@ export function Queue() {
       ([id, t]) =>
         (!data.inbox || data.inbox[id]) &&
         !config.retired.includes(id) &&
-        [...t, ticketNo(id)].join(' ').toLowerCase().includes(q.toLowerCase()),
+        [...t.slice(0, 7), ticketNo(id)].join(' ').toLowerCase().includes(q.toLowerCase()),
     )
     .map(([id, t]) => {
       const s = data.sessions[labKey('desk', 'Guided', id)]?.w.support
@@ -312,7 +312,7 @@ export function Queue() {
         t,
         s,
         created: s?.created || Date.parse(data.inbox?.[id]?.created_at) || data.created,
-        clock: sla(id, s, data.created),
+        clock: sla(id, s, Date.parse(data.inbox?.[id]?.created_at) || data.created),
         state:
           !s && data.inbox?.[id]
             ? data.inbox[id].status
@@ -372,7 +372,7 @@ export function Queue() {
                   </td>
                   <td>
                     <strong>{t[0]}</strong>
-                    <small>{t[5]}</small>
+                    <small>{s?.category || t[5]}</small>
                   </td>
                   <td>
                     {t[1]}

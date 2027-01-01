@@ -110,13 +110,15 @@ function steps(w, i) {
       ['Settings', 'Windows Update', 'Install Windows updates'],
     ],
     desk: [
-      ['Incident', 'Claim ticket', 'Incident priority'],
+      w.support.claimed && !w.support.escalated
+        ? ['Incident', 'Incident category', 'Incident impact', 'Incident urgency', 'Incident priority']
+        : ['Incident', w.support.escalated ? 'Reclaim' : 'Claim ticket'],
       ['Incident', 'Conversation', 'Reply to requester', 'Send reply'],
       ['Remote workspace', 'Start menu'],
       ['Incident', 'Resolution', 'Root cause'],
       ['Remote workspace', 'Start menu'],
       ['Incident', 'Conversation', 'Reply to requester', 'Send reply'],
-      ['Incident', 'Work notes', 'New work note', 'Add work note', 'Resolution', 'Close ticket'],
+      ['Incident', 'Resolution', 'Resolution summary', 'Close ticket'],
     ],
   }
   return paths[w.lab]?.[i] || []

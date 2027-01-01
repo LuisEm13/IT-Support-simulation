@@ -154,7 +154,7 @@ export function TicketRow({ id }) {
           #{ticketNo(id)} · {t[1]} · {t[2]}
         </small>
       </div>
-      <span className={'pill ' + t[3]}>
+      <span className={'pill ' + (status?.triage || t[3])}>
         {status?.closed
           ? 'Closed'
           : status?.escalated

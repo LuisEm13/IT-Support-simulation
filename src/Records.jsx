@@ -1,9 +1,11 @@
 import React, { useState } from 'react'
+import { Performance } from './Performance'
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts'
 import { Award, Download, Trophy, ArrowRight } from 'lucide-react'
 import { useLab, Header, Button, Badge, getProgress, Modal } from './ui'
 import { labs } from './engine/catalog'
-const certificateUrl = (id) => location.origin + import.meta.env.BASE_URL + '#verify/' + encodeURIComponent(id)
+const certificateUrl = (id) =>
+  location.origin + import.meta.env.BASE_URL + '#verify/' + encodeURIComponent(id)
 async function download(c) {
   const { jsPDF } = await import('jspdf'),
     pdf = new jsPDF({ orientation: 'landscape' })
@@ -158,6 +160,7 @@ export default function Records({ page }) {
           <p>
             {detail.errors.length} mistakes · {detail.missing.length} outstanding objectives
           </p>
+          <Performance result={detail} />
           {detail.incident && (
             <details>
               <summary>Incident history</summary>

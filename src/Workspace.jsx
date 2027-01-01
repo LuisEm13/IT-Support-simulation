@@ -1,4 +1,5 @@
 import Walkthrough from './Walkthrough'
+import { resolutionDocumented } from './engine/desk'
 import { Incident } from './Incident'
 import React, { useState, useRef, useEffect } from 'react'
 import {
@@ -97,7 +98,7 @@ function Hint({ text }) {
   )
 }
 export default function Workspace() {
-  const { session, go, start, finish, dispatch, status, say, toast, open, data } = useLab()
+  const { session, go, start, finish, dispatch, status, say, toast, open, data, conversation } = useLab()
   const { w, result, mode } = session,
     d = w.nodes[w.device],
     lab = w.lab,
@@ -107,8 +108,7 @@ export default function Workspace() {
     work = physical || ['hardware', 'cable'].includes(lab),
     exam = mode === 'Assessment'
   const [surface, switchTo] = useState(
-    w.view?.surface ||
-      (desk && !w.support.claimed ? 'incident' : lab === 'topology' ? 'rack' : 'desktop'),
+    w.view?.surface || (desk ? 'incident' : lab === 'topology' ? 'rack' : 'desktop'),
   )
   const incident = surface === 'incident',
     topo = surface === 'topology',
@@ -121,7 +121,7 @@ export default function Workspace() {
     [menu, show] = useState(false),
     [reset, ask] = useState(false),
     [hint, toggle] = useState(false),
-    [tab, view] = useState(desk && w.support.claimed ? 'Ticket' : 'Guide'),
+    [tab, view] = useState(desk && w.support.claimed && !incident ? 'Ticket' : 'Guide'),
     [expanded, expand] = useState(false)
   const root = useRef(null)
   const goals = objectives(w),
@@ -314,7 +314,7 @@ export default function Workspace() {
             </div>
           ) : (
             <>
-              {incident && <Incident remote={() => target('PC01')} />}
+              {incident && <Incident remote={() => target('PC01')} notice={error ? '' : toast} />}
               {rack && <Rack desktop={target} />}
               {topo && <Topology desktop={() => navigate('desktop')} />}
               <div className="deviceframe" hidden={topo || incident || rack}>
@@ -337,6 +337,7 @@ export default function Workspace() {
           )}
           {!physical &&
             toast &&
+            (!incident || error) &&
             (error || !d.prefs?.quiet || work || topo || desk) &&
             (error && !work && !topo ? (
               <Dialog title={d.os + ' · ' + d.host} cancel={() => say('')}>
@@ -453,6 +454,17 @@ export default function Workspace() {
                               <i>{done ? <Check size={14} /> : i + 1}</i>
                               <div>
                                 <b>{label}</b>
+                                {desk && !exam && i === 6 && (
+                                  <div className="closure-progress">
+                                    <div>
+                                      {resolutionDocumented(w.support) ? '✓' : '○'} Document the
+                                      resolution
+                                    </div>
+                                    <div>
+                                      {w.support.closed ? '✓' : '○'} Resolve and close the incident
+                                    </div>
+                                  </div>
+                                )}
                                 {index === i && !exam && (mode === 'Guided' || hint) && (
                                   <Hint text={help} />
                                 )}
@@ -485,7 +497,11 @@ export default function Workspace() {
                   <button title="Restart lab" aria-label="Restart lab" onClick={() => ask(true)}>
                     <RotateCcw size={16} />
                   </button>
-                  <Button disabled={!exam && index >= 0} onClick={() => finish()}>
+                  <Button
+                    disabled={!exam && (index >= 0 || !!conversation.pending)}
+                    title={!exam && index >= 0 ? goals[index][0] : undefined}
+                    onClick={() => finish()}
+                  >
                     {exam ? 'Submit assessment' : 'Finish lab'}
                     <CheckCircle2 size={16} />
                   </Button>

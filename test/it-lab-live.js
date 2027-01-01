@@ -21,6 +21,7 @@ const expected =
   'profiles user_roles user_preferences learning_paths learning_modules lessons learning_progress lesson_completions laboratories laboratory_sessions laboratory_progress laboratory_configurations simulation_events hardware_components hardware_categories virtual_computers computer_components assembly_sessions assembly_actions network_devices network_interfaces network_topologies network_connections ip_configurations vlans network_simulation_sessions virtual_servers domains active_directory_users active_directory_groups organizational_units group_policies domain_join_records server_services tickets ticket_comments ticket_assignments ticket_work_logs ticket_attachments ticket_categories assessments assessment_questions assessment_attempts assessment_answers assessment_results achievements user_achievements certificates activity_logs user_sessions laboratory_events lab_results lab_completions lab_progress lab_settings'.split(
     ' ',
   )
+expected.push('lab_ai_usage')
 function requireOk(value, label) {
   if (!value) {
     console.error('Failure at', label)
@@ -53,13 +54,13 @@ async function run(client, query) {
     ? body
     : JSON.parse(String(body).match(/\[\s*\{[\s\S]*\}\s*\]/)?.[0] || '[]')
 }
-async function inspect(client) {
+export async function inspect(client) {
   const { counts, applied } = await catalog(client)
   requireOk(
-    applied.length >= 5 &&
+    applied.some((migration) => migration.name === 'v202612290006_labdesk_conversations') &&
       counts.rls === expected.length &&
       counts.buckets === 2 &&
-      counts.foreign_keys >= 65,
+      counts.foreign_keys >= 66,
     'inventory totals',
   )
   const [checks] = await run(

@@ -364,6 +364,8 @@ try {
   await click('#HD-1048')
   await click('Start lab')
   await click('Claim ticket')
+  await page.getByText('1 of 7 steps').waitFor()
+  assert.ok(await page.getByRole('button', { name: 'Finish lab' }).isDisabled())
   await page.keyboard.press('Control+Shift+Escape')
   assert.equal(
     await page
@@ -374,6 +376,8 @@ try {
   await field('Incident priority').selectOption('High')
   await field('Reply to requester').fill('What error did you see?')
   await click('Send reply')
+  await page.getByRole('log', { name: 'Customer conversation' }).getByText(/browser can’t find/).waitFor()
+  await shot('incident-upgrade')
   await click('Remote workspace')
   await page.keyboard.press('Control+Shift+Escape')
   await closeApp('Task Manager')
@@ -399,8 +403,13 @@ try {
   await click('Resolution')
   await field('Root cause').selectOption('Wrong DNS server')
   await click('Close ticket')
+  await click('Lab guide')
+  await page.getByText('7 of 7 steps').waitFor()
   await click('Finish lab')
   await page.getByText(/Lab passed/).waitFor()
+  await page.getByText('Incident performance').waitFor()
+  await page.getByText('Correct actions · 7').waitFor()
+  await shot('desk-report')
   assert.deepEqual(failures, [])
   console.log('Browser checks passed')
 } catch (e) {

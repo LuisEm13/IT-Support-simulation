@@ -12,10 +12,12 @@ export function checkpoint(data) {
         )
       )
         return undefined
-      if (k === 'history' || k === 'terminal') return []
+      // Only command transcripts are ephemeral. A customer fact named
+      // "history" is a short observation, never a shell transcript.
+      if ((k === 'history' && Array.isArray(v)) || k === 'terminal') return []
       if (typeof v === 'string')
         return v.replace(
-          /\b(?:sbp_|sb_secret_)[\w-]+|Bearer\s+\S+|eyJ[\w-]+\.[\w-]+\.[\w-]+/gi,
+          /\b(?:sbp_|sb_secret_|sk-(?:proj-)?)[\w-]{10,}|Bearer\s+\S+|eyJ[\w-]+\.[\w-]+\.[\w-]+|\b(?:password|passcode|api key|secret|token)\s*(?:is\s+|[:=]\s*)\S+/gi,
           '[redacted]',
         )
       return v
@@ -27,8 +29,10 @@ export function checkpoint(data) {
   return snapshot
 }
 export function track(s, type, p, w, failed) {
-  if (['running', 'use', 'view', 'inspect', 'cause', 'notes', 'triage'].includes(type)) return
+  if (['running', 'use', 'view', 'notes', 'resolutionNote'].includes(type)) return
   const entry = { id: crypto.randomUUID(), time: Date.now(), type, device: w.device, failed }
+  if (type === 'inspect') entry.tool = p.name
+  if (type === 'triage' || type === 'classify') entry.priority = w.support.triage
   if (type === 'shop') {
     entry.action = p.op
     if (typeof p.key === 'string') entry.part = p.key
@@ -129,7 +133,11 @@ function project(s) {
   }
   if (w.lab === 'desk') {
     const t = w.support
-    t.chat.forEach(([request, response], i) => add('ticket_comments', i, { request, response }))
+    t.chat.forEach(([request, response, meta], i) =>
+      add('ticket_comments', i, { request, response, meta }),
+    )
+    if (t.customer) add('ticket_work_logs', 'customer', { profile: t.customer })
+    t.previousResolutions?.forEach((r, i) => add('ticket_work_logs', 'resolution-' + i, r))
     if (t.notes) add('ticket_work_logs', 'notes', { notes: t.notes })
     if (t.resolution) add('ticket_work_logs', 'resolution', t.resolution)
     for (const log of t.timeline || [])

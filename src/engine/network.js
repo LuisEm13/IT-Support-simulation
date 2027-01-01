@@ -362,7 +362,20 @@ export function command(w, d, input, shell = 'Command Prompt') {
     if (cmd === 'nslookup' || cmd === 'resolve-dnsname') {
       if (arg === SITE) {
         mark('lookup')
-        if (!ip && e.config) mark('diagnosed')
+        if (!ip && (e.config || w.lab === 'desk')) mark('diagnosed')
+        // A shared office or an early lease renewal may have corrected DNS
+        // before the first lookup. Verify the changed resolver and the live
+        // answer without asking the learner to break the connection again.
+        if (
+          w.lab === 'desk' &&
+          w.ticket === 'dns' &&
+          e.reportedResolver &&
+          e.reportedResolver !== d.dns &&
+          ip === internet
+        ) {
+          mark('diagnosed')
+          if (e.web && ok) mark('verified')
+        }
         if (ip && e.diagnosed) mark('retest')
       }
       return (
@@ -372,11 +385,17 @@ export function command(w, d, input, shell = 'Command Prompt') {
         (ip ? 'Name: ' + arg + '\nAddress: ' + ip : 'DNS query failed. Check the server and record.')
       )
     }
-    if (!ip) return 'Could not find host ' + arg + '.'
+    if (!ip) {
+      if (w.lab === 'desk' && arg === SITE && linked(w, d)) mark('diagnosed')
+      return 'Could not find host ' + arg + '.'
+    }
     if (ok && peer) d.cache[ip] = peer.mac
     if (ip === d.gateway && ok) mark('gateway')
     if (ip === w.nodes.DC01.ip && ok) mark('dcPing')
-    if (arg === SITE && ok && e.retest) mark('verified')
+    if (arg === SITE && ok) {
+      mark('site')
+      if (e.retest) mark('verified')
+    }
     if (cmd === 'tracert' && peer && ok && !wire(w, d, peer)) {
       const hops = routeHops(w, d, peer) || [d.gateway]
       return (

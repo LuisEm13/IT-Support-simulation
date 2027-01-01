@@ -1,4 +1,5 @@
-import { sla } from './engine/desk'
+import { sla, statusOf, resolutionDocumented, triageHint } from './engine/desk'
+import { Triage, Conversation, ResolutionControls } from './TicketControls'
 import React, { useState, useEffect } from 'react'
 import { useLab, Button } from './ui'
 import { tickets, ticketNo } from './engine/catalog'
@@ -18,14 +19,13 @@ export function Timeline({ w }) {
     </div>
   )
 }
-export function Incident({ remote }) {
+export function Incident({ remote, notice }) {
   const { data, session, dispatch, go, user } = useLab(),
     { w } = session,
     id = w.ticket,
     s = w.support,
     t = tickets[id]
   const [tab, set] = useState('Conversation'),
-    [q, type] = useState(''),
     [notes, edit] = useState('')
   const [now, tick] = useState(Date.now())
   useEffect(() => {
@@ -36,7 +36,6 @@ export function Incident({ remote }) {
   const details = {
     Requester: t[1],
     Department: t[2],
-    Category: t[5],
     Severity: t[4],
     Assignment: s.escalated ? 'Tier 2' : s.claimed ? data.name : 'Unassigned',
     'Affected asset': w.nodes.PC01.host,
@@ -49,7 +48,12 @@ export function Incident({ remote }) {
   return (
     <div className="incident">
       <div className="ticketcrumb">
-        <button onClick={() => go('desk')}>Service desk</button>　/　Incidents　/　{ticketNo(id)}
+        <span>
+          <button onClick={() => go('desk')}>Service desk</button>　/　Incidents　/　{ticketNo(id)}
+        </span>
+        <span role="status" className="incident-notice" title={notice || undefined}>
+          {notice}
+        </span>
       </div>
       <div className="incidentheading">
         <div>
@@ -72,29 +76,14 @@ export function Incident({ remote }) {
       <div className="incidentbody">
         <aside>
           <h3>Incident details</h3>
-          <span className="pill">
-            {s.closed ? 'Closed' : s.escalated ? 'Escalated' : s.claimed ? 'In progress' : 'Open'}
-          </span>
+          <span className="pill">{statusOf(s)}</span>
+          <Triage />
           {Object.entries(details).map(([k, v]) => (
             <div key={k}>
               <small>{k}</small>
               <b>{v}</b>
             </div>
           ))}
-          <label>
-            Triage priority
-            <select
-              aria-label="Incident priority"
-              value={s.triage}
-              disabled={s.closed}
-              onChange={(e) => dispatch('triage', { value: e.target.value })}
-            >
-              <option value="">Choose priority</option>
-              {['Critical', 'High', 'Medium', 'Low'].map((k) => (
-                <option key={k}>{k}</option>
-              ))}
-            </select>
-          </label>
         </aside>
         <section>
           <div className="casetabs">
@@ -104,57 +93,22 @@ export function Incident({ remote }) {
               </button>
             ))}
           </div>
-          {tab === 'Conversation' && (
-            <>
-              <div className="thread">
-                <div>
-                  <b>{t[1]}</b>
-                  <p>{t[6]}</p>
-                </div>
-                {s.chat.map(([a, b], i) => (
-                  <React.Fragment key={i}>
-                    <div className="reply">
-                      <b>{data.name}</b>
-                      <p>{a}</p>
-                    </div>
-                    <div>
-                      <b>{t[1]}</b>
-                      <p>{b}</p>
-                    </div>
-                  </React.Fragment>
-                ))}
-              </div>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  dispatch('chat', { value: q })
-                  type('')
-                }}
-              >
-                <textarea
-                  aria-label="Reply to requester"
-                  disabled={!s.claimed || s.closed}
-                  value={q}
-                  onChange={(e) => type(e.target.value)}
-                  placeholder={s.claimed ? 'Reply to ' + t[1] + '…' : 'Claim the ticket to reply'}
-                />
-                <Button disabled={!q.trim() || s.closed}>Send reply</Button>
-              </form>
-            </>
-          )}
+          {tab === 'Conversation' && <Conversation />}
           {tab === 'Work notes' && (
             <>
               <h3>Internal work notes</h3>
-              {user && <Attachments key={session.started} />}
+              {user && !s.closed && !s.escalated && <Attachments key={session.started} />}
               <p className="whitespace-pre-wrap">{s.notes || 'No notes recorded.'}</p>
               <textarea
                 aria-label="New work note"
+                disabled={!s.claimed || s.escalated || s.closed}
+                maxLength={2000}
                 value={notes}
                 placeholder="Describe the diagnosis, actions and verification…"
                 onChange={(e) => edit(e.target.value)}
               />
               <Button
-                disabled={!s.claimed || !notes.trim() || s.closed}
+                disabled={!s.claimed || s.escalated || !notes.trim() || s.closed}
                 onClick={() => {
                   dispatch('ticketNote', { value: notes })
                   edit('')
@@ -170,15 +124,19 @@ export function Incident({ remote }) {
               <h3>{s.closed ? 'Resolution record' : 'Closure checklist'}</h3>
               {s.resolution && (
                 <p>
-                  {s.resolution.diagnosis} · {new Date(s.resolution.time).toLocaleString()} · SLA{' '}
-                  {target.label}
+                  {s.resolution.diagnosis} · {s.resolution.summary} ·{' '}
+                  {new Date(s.resolution.time).toLocaleString()} · SLA {target.label}
                 </p>
               )}
               {[
+                ['Assigned and prioritized', s.claimed && !triageHint(w.ticket, s)],
+                ['Symptoms discussed', w.evidence.asked],
                 ['Diagnostic checks completed', investigated(w)],
+                ['Root cause identified', s.cause === t[7]],
                 ['Service restored and tested', solved(w)],
                 ['Customer confirmed', s.confirmed],
-                ['Work documented', s.notes.trim().length >= 25],
+                ['Resolution documented', resolutionDocumented(s)],
+                ['Incident closed', s.closed],
               ].map(([k, v]) => (
                 <div key={k}>
                   {v ? '✓' : '○'}　{k}
@@ -189,7 +147,7 @@ export function Incident({ remote }) {
                 <select
                   aria-label="Root cause"
                   value={s.cause}
-                  disabled={!s.claimed || s.closed}
+                  disabled={!s.claimed || s.escalated || s.closed}
                   onChange={(e) => dispatch('cause', { value: e.target.value })}
                 >
                   <option value="">Select root cause</option>
@@ -202,18 +160,7 @@ export function Incident({ remote }) {
                 </select>
               </label>
               <p>{s.notes}</p>
-              <div className="line">
-                <Button
-                  kind="light"
-                  disabled={!s.claimed || s.closed || s.escalated}
-                  onClick={() => dispatch('escalate')}
-                >
-                  Escalate to Tier 2
-                </Button>
-                <Button disabled={!s.claimed || s.closed} onClick={() => dispatch('close')}>
-                  {s.closed ? 'Closed' : 'Close ticket'}
-                </Button>
-              </div>
+              <ResolutionControls />
             </>
           )}
         </section>

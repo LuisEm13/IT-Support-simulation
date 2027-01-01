@@ -12,6 +12,10 @@ Run `npm ci` in the project directory if dependencies are missing.
 
 Local mode saves progress in this browser on this address and disables Supabase. Clearing site data removes local attempts. **Restart lab** replaces the attempt and stages the initial task again. Changes already made in the shared office can still affect other labs.
 
+## Help Desk conversations
+
+Open **Help Desk → HD-1042 → Start lab → Claim ticket**. Claiming accepts the reported priority. Try “What is the error?” followed by “Did you check your internet?” or “May internet po ba at nakapag-restart na kayo?” Use **Rule-based** to keep replies local. Signed-in sessions can use **Automatic hybrid** or **AI mode** once the server is configured. Only use fictional information. See the [upgrade report, deployment steps and verification checklist](docs/helpdesk-upgrade.md).
+
 ## GitHub Pages
 
 [Open LabDesk on GitHub Pages](https://luisem13.github.io/IT-Support-simulation/). The repository serves the root of the `gh-pages` branch. Keep source code on `main`. Run `npm run build:pages` and `npm run test:pages` to check the production build under the repository path. Use the same verified public Supabase settings as the local cloud preview.

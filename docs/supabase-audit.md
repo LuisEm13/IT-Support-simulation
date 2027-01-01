@@ -15,7 +15,7 @@ Set `VITE_SUPABASE_URL` to `https://txbtnravlqseugsulzdk.supabase.co` and use th
 
 ## Live migration history
 
-The starting catalog contained no public tables, migration entries, user accounts or matching buckets. The five [SQL migrations](../supabase/migrations) were applied in order through the project-scoped `it_lab` MCP transport. The upstream service recorded the following versions. Do not replay the files. Make future schema changes in a new, consecutive migration.
+The starting catalog contained no public tables, migration entries, user accounts or matching buckets. The six [SQL migrations](../supabase/migrations) were applied in order through the project-scoped `it_lab` MCP transport. The upstream service recorded the following versions. Do not replay the files. Make future schema changes in a new, consecutive migration.
 
 | Local version | MCP history version | Purpose |
 | --- | --- | --- |
@@ -24,10 +24,11 @@ The starting catalog contained no public tables, migration entries, user account
 | 202612290003 | 20270101150144 | Revision checks, scoring and transactional checkpoint writes |
 | 202612290004 | 20270101150158 | Two private buckets and storage policies |
 | 202612290005 | 20270101150710 | Private checkpoint access, aggregate admin reporting, ticket assignments and certificate checks |
+| 202612290006 | 20270101164411 | Per-user conversation quotas, private usage records and service-only reservation and completion functions |
 
 ## Verified database structure
 
-The live catalog contained **55 public tables**. Each had RLS enabled and at least one policy. The catalog reported **62 public policies**, **65 validated foreign keys** and **5 storage object policies**. The published training content covers 11 paths and lessons with 117 practical assessment objectives.
+The release catalog contained **56 public tables** with RLS enabled. The catalog reported **63 public policies**, **66 foreign keys** and **5 storage object policies**. The published training content covers 11 paths and lessons with 117 practical assessment objectives.
 
 | Area | Tables |
 | --- | --- |
@@ -37,7 +38,7 @@ The live catalog contained **55 public tables**. Each had RLS enabled and at lea
 | Hardware | hardware_categories, hardware_components, virtual_computers, computer_components, assembly_sessions, assembly_actions |
 | Network | network_devices, network_interfaces, network_topologies, network_connections, ip_configurations, vlans, network_simulation_sessions |
 | Server and directory | virtual_servers, domains, active_directory_users, active_directory_groups, organizational_units, group_policies, domain_join_records, server_services |
-| Help Desk | tickets, ticket_comments, ticket_assignments, ticket_work_logs, ticket_attachments, ticket_categories |
+| Help Desk | tickets, ticket_comments, ticket_assignments, ticket_work_logs, ticket_attachments, ticket_categories, lab_ai_usage |
 | Assessments | assessments, assessment_questions, assessment_attempts, assessment_answers, assessment_results |
 | Recognition | achievements, user_achievements, certificates |
 | Activity | activity_logs, user_sessions, laboratory_events |

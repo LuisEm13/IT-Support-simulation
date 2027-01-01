@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react'
-import { Timer, ArrowRight, Send, Volume2 } from 'lucide-react'
+import { Timer, ArrowRight } from 'lucide-react'
+import { Triage, Conversation, ResolutionControls } from './TicketControls'
+import { statusOf } from './engine/desk'
+import { Performance } from './Performance'
 import { useLab, Button, Progress } from './ui'
 import { labs, tickets, ticketNo } from './engine/catalog'
 
-import { objectives } from './engine/grading'
 export function Clock() {
   const { session, finish } = useLab(),
     [now, tick] = useState(Date.now())
@@ -42,6 +44,7 @@ export function Result() {
         {session.mode} · {r.errors.length} mistakes ·{' '}
         {r.threshold ? 'Pass mark ' + r.threshold + '%' : 'All objectives required'}
       </p>
+      <Performance result={r} />
       {r.checks && (
         <details>
           <summary>
@@ -88,11 +91,13 @@ export function Result() {
   )
 }
 export function Ticket() {
-  const { session, dispatch, data, go } = useLab(),
-    { w } = session,
-    s = w.support,
-    t = tickets[w.ticket],
-    [q, set] = useState('')
+  const {
+    session: { w },
+    dispatch,
+    data,
+  } = useLab()
+  const s = w.support,
+    t = tickets[w.ticket]
   return (
     <>
       <div>
@@ -100,98 +105,46 @@ export function Ticket() {
           #{ticketNo(w.ticket)} · {t[1]}
         </strong>
         <small>
-          {t[2]} · {t[3]} priority · {t[4]}
+          {t[2]} · {s.triage || t[3]} priority · {statusOf(s)}
         </small>
         <small>
-          {new Date(data.created).toLocaleDateString()} ·{' '}
+          {new Date(s.created || data.created).toLocaleDateString()} ·{' '}
           {s.escalated ? 'Tier 2' : s.claimed ? data.name : 'Unassigned'}
         </small>
       </div>
-      <p>{t[6]}</p>
-      <select
-        aria-label="Triage priority"
-        value={s.triage}
-        onChange={(e) => dispatch('triage', { value: e.target.value })}
-      >
-        <option value="">Set priority</option>
-        {['Low', 'Medium', 'High', 'Critical'].map((k) => (
-          <option key={k}>{k}</option>
-        ))}
-      </select>
-      {!s.claimed ? (
-        <Button onClick={() => dispatch('claim')}>Claim ticket</Button>
-      ) : (
+      <Triage compact />
+      <Conversation compact />
+      {s.claimed && (
         <>
-          <strong>Customer chat</strong>
-          <div className="chat">
-            {s.chat.map(([a, b], i) => (
-              <div key={i}>
-                <p>{a}</p>
-                <p>
-                  {b}{' '}
-                  {'speechSynthesis' in window && (
-                    <button
-                      aria-label="Read customer reply aloud"
-                      onClick={() => {
-                        speechSynthesis.cancel()
-                        speechSynthesis.speak(new SpeechSynthesisUtterance(b))
-                      }}
-                    >
-                      <Volume2 size={15} />
-                    </button>
-                  )}
-                </p>
-              </div>
-            ))}
-          </div>
-          <form
-            className="flex gap-1"
-            onSubmit={(e) => {
-              e.preventDefault()
-              dispatch('chat', { value: q })
-              set('')
-            }}
-          >
-            <input placeholder="Ask the requester…" value={q} onChange={(e) => set(e.target.value)} />
-            <button aria-label="Send question">
-              <Send size={17} />
-            </button>
-          </form>
-          <select
-            aria-label="Root cause"
-            value={s.cause}
-            onChange={(e) => dispatch('cause', { value: e.target.value })}
-          >
-            <option value="">Select root cause</option>
-            {Object.values(tickets)
-              .map((v) => v[7])
-              .sort()
-              .map((v) => (
-                <option key={v}>{v}</option>
-              ))}
-          </select>
-          <textarea
-            placeholder="Work notes and verification…"
-            value={s.notes}
-            onChange={(e) => dispatch('notes', { value: e.target.value })}
-          />
-          <div className="flex flex-wrap gap-2">
-            {!s.closed && (
-              <Button kind="light" onClick={() => dispatch(s.escalated ? 'claim' : 'escalate')}>
-                {s.escalated ? 'Reclaim' : 'Escalate'}
-              </Button>
-            )}
-            <Button disabled={s.closed} onClick={() => dispatch('close')}>
-              {s.closed ? 'Closed' : 'Close ticket'}
-            </Button>
-          </div>
-          {s.escalated && (
-            <button className="link" onClick={() => go('desk')}>
-              Back to queue
-            </button>
-          )}
+          <label>
+            Root cause
+            <select
+              aria-label="Panel root cause"
+              value={s.cause}
+              disabled={s.closed || s.escalated}
+              onChange={(e) => dispatch('cause', { value: e.target.value })}
+            >
+              <option value="">Select root cause</option>
+              {Object.values(tickets)
+                .map((r) => r[7])
+                .sort()
+                .map((v) => (
+                  <option key={v}>{v}</option>
+                ))}
+            </select>
+          </label>
+          <label>
+            Internal work notes
+            <textarea
+              placeholder="Work notes and verification…"
+              disabled={s.closed || s.escalated}
+              value={s.notes}
+              onChange={(e) => dispatch('notes', { value: e.target.value })}
+            />
+          </label>
         </>
       )}
+      <ResolutionControls compact />
     </>
   )
 }

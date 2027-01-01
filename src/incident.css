@@ -1,0 +1,150 @@
+.incident .ticketcrumb {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ticketcrumb > span:first-child {
+  flex-shrink: 0;
+}
+.incident-notice {
+  color: #176747;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.triage-fields,
+.conversation {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.triage-fields label {
+  min-width: 0;
+}
+.triage-fields select {
+  display: block;
+  width: 100%;
+}
+.triage-fields .needs-review {
+  color: #a44511;
+}
+.conversation .thread {
+  max-height: clamp(190px, 38vh, 460px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.chat-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.chat-tools select {
+  font-size: 12px;
+  padding: 6px 8px;
+}
+.chat-tools button {
+  padding: 6px;
+}
+.conversation .thread small {
+  margin-top: 5px;
+  color: #53667d;
+}
+.conversation textarea {
+  min-height: 78px;
+}
+.conversation.mini .thread {
+  max-height: 230px;
+}
+.conversation.mini .thread > div {
+  padding: 9px;
+}
+.conversation.mini form {
+  display: flex;
+  gap: 5px;
+}
+.conversation.mini form .btn {
+  padding: 6px 9px;
+}
+.typing {
+  color: #2759ab;
+}
+.typing span {
+  margin-left: 6px;
+  letter-spacing: 3px;
+  animation: replying 0.9s ease-in-out infinite alternate;
+}
+@keyframes replying {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.incidentbody .triage-fields {
+  grid-column: 1/-1;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 154px), 1fr));
+}
+.incidentbody .triage-fields small {
+  grid-column: 1/-1;
+}
+.incidentbody .triage-fields select {
+  text-overflow: ellipsis;
+}
+.incidentbody aside b {
+  overflow-wrap: anywhere;
+}
+.track > div {
+  transition: width 0.25s ease-out;
+}
+.closure-progress {
+  margin-top: 5px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.score-grid {
+  display: grid;
+  gap: 8px;
+}
+.score-grid div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  background: #f1f6ff;
+  padding: 8px 12px;
+  border-radius: 7px;
+}
+.desk-report summary {
+  cursor: pointer;
+  color: #2359c5;
+}
+@media (max-width: 760px) {
+  .incidentbody > aside {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .triage-fields small {
+    grid-column: 1/-1;
+  }
+  .incidentbody > aside,
+  .incidentbody > section {
+    padding: 14px;
+  }
+  .incidentbody .conversation textarea {
+    font-size: 16px;
+  }
+  .conversation .thread {
+    max-height: 280px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .typing span {
+    animation: none;
+  }
+  .track > div {
+    transition: none;
+  }
+}

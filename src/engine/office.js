@@ -1,4 +1,5 @@
 import { createWorld } from './world.js'
+import { invalidateVerification } from './desk.js'
 import { rememberPorts } from './ios.js'
 import { machine } from './network.js'
 import { changePatch } from './infrastructure.js'
@@ -84,7 +85,10 @@ function inherit(w, site) {
 export function startWorld(data, lab, mode, ticket = 'dns', restart = false) {
   const w = createWorld(lab, ticket, true)
   if (lab === 'desk')
-    w.support.created = mode === 'Guided' && !restart ? data.created || Date.now() : Date.now()
+    w.support.created =
+      mode === 'Guided' && !restart
+        ? Date.parse(data.inbox?.[ticket]?.created_at) || data.created || Date.now()
+        : Date.now()
   w.version = 2
   if (mode === 'Assessment' || w.cable.physical || w.rig) return w
   const site = office(data, mode).w,
@@ -152,6 +156,7 @@ export function startWorld(data, lab, mode, ticket = 'dns', restart = false) {
     if (ticket === 'cable' && w.links.some((e) => e.includes('PC01') && e.includes('SW01')))
       changePatch(w, 'PC01', 'SW01')
     if (ticket === 'dhcp') w.scope.active = false
+    if (ticket === 'windows') pc.pendingRestart = false
     if (['account', 'login'].includes(ticket)) {
       const identity = initial.users[0]
       w.users = [...w.users.filter((u) => u.name.toLowerCase() !== 'mia'), identity]
@@ -277,5 +282,6 @@ export function commitWorld(data, source, w, type, p = {}) {
         ))
     )
       dest.room.test = null
+    invalidateVerification(dest)
   }
 }

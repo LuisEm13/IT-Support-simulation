@@ -45,7 +45,14 @@ try {
     user_preferences: [{ default_mode: 'Guided' }],
     lab_settings: [],
     lessons: Object.keys(labs).map((lab_id) => ({ lab_id })),
-    tickets: [],
+    tickets: [
+      {
+        session_id: 'queue-windows',
+        scenario: 'windows',
+        status: 'Open',
+        created_at: new Date().toISOString(),
+      },
+    ],
     certificates: [],
     user_achievements: [],
     lab_results: [],
@@ -63,12 +70,38 @@ try {
     const endpoint = url.pathname.split('/').at(-1)
     const respond = (json, status = 200) =>
       route.fulfill({
-        status, json,
+        status,
+        json,
         headers: {
           'x-supabase-api-version': '2024-01-01',
           'access-control-expose-headers': 'x-supabase-api-version',
         },
       })
+    if (endpoint === 'lab_save') {
+      const input = req.postDataJSON()
+      if (input.expected_revision !== (responses.lab_progress[0]?.revision ?? null))
+        failures.push('Stale checkpoint')
+      const revision = randomUUID()
+      responses.lab_progress = [{ revision, state: input.snapshot }]
+      return respond(revision)
+    }
+    if (endpoint === 'lab-customer') {
+      calls.push('edge')
+      const input = req.postDataJSON()
+      const saved = responses.lab_progress[0]?.state.sessions['desk-Guided-windows']
+      const turn = saved?.w.support.aiTurn
+      if (
+        !turn ||
+        turn.id !== input.id ||
+        input.sid !== saved.key + '-' + saved.started ||
+        Object.keys(input).length !== 2
+      )
+        failures.push('Unbound conversation')
+      return respond({
+        id: input.id,
+        reply: turn?.facts?.internet ? 'Sure. ' + turn.facts.internet : null,
+      })
+    }
     if (url.pathname.startsWith('/rest/v1/') && Object.hasOwn(responses, endpoint))
       return respond(responses[endpoint])
     calls.push(req.method() + ' ' + endpoint)
@@ -117,7 +150,44 @@ try {
     await button('Sign out')
     await heading('Welcome back')
   }
+  await page.setViewportSize({ width: 1440, height: 960 })
+  await page.locator('.sidebar button[title="Help Desk"]').click()
+  await button('#HD-1042')
+  await button('Start lab')
+  await button('Claim ticket')
+  await page.getByText('1 of 7 steps').waitFor()
+  assert.equal(await field('Incident priority').inputValue(), 'Medium')
+  await field('Incident urgency').selectOption('Immediate')
+  await page.getByText('0 of 7 steps').waitFor()
+  await field('Incident priority').selectOption('Medium')
+  await field('Reply to requester').fill('What is the error?')
+  await button('Send reply')
+  await page.getByText('The update service did not start after reboot.').waitFor()
+  await field('Reply to requester').fill('Did you check your internet?')
+  await button('Send reply')
+  await page.getByText(/Marco is typing/).waitFor()
+  await page.getByText(/Sure. Yes, I can browse websites/).waitFor()
+  assert.equal(calls.filter((k) => k === 'edge').length, 2)
+  await page.getByText('2 of 7 steps').waitFor()
+  await page.reload()
+  await field('Reply to requester').waitFor()
+  await page.getByText('2 of 7 steps').waitFor()
+  await page.setViewportSize({ width: 390, height: 844 })
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  await page.setViewportSize({ width: 1440, height: 960 })
+  await button('Exit lab')
   await logout()
+  await field('Email address').fill(user.email)
+  await field('Password').fill(password)
+  await button('Sign in')
+  await page.getByText('2 of 7 steps').waitFor()
+  assert.equal(await page.locator('.thread .reply').count(), 2)
+  await button('Exit lab')
+  await logout()
+  responses.lab_progress = []
+  console.log(
+    'Incident triage, fallback, AI delivery, mobile width, refresh and sign-in restore passed with local responses.',
+  )
   console.log(
     'Login error, signup, reset request, login, reload and sign-out passed with local responses.',
   )

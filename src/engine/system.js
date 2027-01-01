@@ -278,7 +278,7 @@ export function administrative(w, d, type, p, fail) {
   if (type === 'ticketNote') {
     if (!p.value?.trim()) return fail('Enter a work note.')
     w.support.notes = [w.support.notes, p.value.trim()].filter(Boolean).join('\n')
-    return p.value.trim()
+    return 'Internal work note added.'
   }
   if (!['manageServer', 'roles', 'computer', 'resetPassword', 'disable', 'move', 'gpo'].includes(type))
     return

@@ -11,8 +11,9 @@ import {
   dnsOK,
   linked,
 } from './network.js'
-import { investigated, solved, cablePass, correctEnd } from './world.js'
-import { tickets } from './catalog.js'
+import { cablePass, correctEnd } from './world.js'
+import { deskGoals } from './desk.js'
+import { evaluateIncident } from './performance.js'
 
 export function objectives(w) {
   if (w.lab === 'office') return []
@@ -21,9 +22,7 @@ export function objectives(w) {
   if (w.cable.physical) return cableGoals(w)
   const { DC01: dc, PC01: a, PC02: b } = w.nodes,
     e = w.evidence,
-    clients = [a, b],
-    t = tickets[w.ticket],
-    s = w.support
+    clients = [a, b]
   const server = [
     [
       'Install Windows Server on DC01',
@@ -255,38 +254,18 @@ export function objectives(w) {
         ],
       ]
     case 'desk':
-      return [
-        [
-          'Claim and prioritize the incident',
-          s.claimed && s.triage === t[3],
-          'Use the reported impact and priority.',
-        ],
-        ['Ask about symptoms', e.asked, 'Ask the customer what error they see.'],
-        ['Investigate with the relevant tools', investigated(w), t[9]],
-        [
-          'Identify the root cause',
-          s.cause === t[7],
-          'Use the symptoms and tool output to select the cause.',
-        ],
-        ['Repair and test service', solved(w), t[9]],
-        ['Obtain customer confirmation', s.confirmed && solved(w), 'Ask the requester to try again.'],
-        [
-          'Document and close the ticket',
-          s.closed,
-          'Describe the issue, repair and test in at least 25 characters.',
-        ],
-      ]
+      return deskGoals(w)
   }
 }
-export const percent = (w) =>
-  Math.round((objectives(w).filter((x) => x[1]).length / (objectives(w).length || 1)) * 100)
+const completion = (goals) => Math.round((goals.filter((x) => x[1]).length / (goals.length || 1)) * 100)
+export const percent = (w) => completion(objectives(w))
 export function grade(w, threshold = 80, timedOut = false) {
-  const missing = objectives(w)
-    .filter((x) => !x[1])
-    .map((x) => x[0])
-  const score = Math.max(0, percent(w) - Math.min(40, w.errors.length * 4))
+  const goals = objectives(w)
+  const missing = goals.filter((x) => !x[1]).map((x) => x[0])
+  const score = Math.max(0, completion(goals) - Math.min(40, w.errors.length * 4))
   return {
-    checks: objectives(w).map(([name, done]) => ({ name, done: !!done })),
+    ...(w.lab === 'desk' ? { performance: evaluateIncident(w, score) } : {}),
+    checks: goals.map(([name, done]) => ({ name, done: !!done })),
     score,
     passed: !timedOut && !missing.length && score >= threshold,
     missing,

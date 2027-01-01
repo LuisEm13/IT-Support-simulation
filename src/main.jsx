@@ -8,7 +8,8 @@ import { labs, tickets } from './engine/catalog'
 import { act } from './engine/world'
 import { office, currentSession, startWorld, commitWorld } from './engine/office'
 import './workplace.css'
-import { grade } from './engine/grading'
+import { grade, objectives } from './engine/grading'
+import { useConversation } from './useConversation'
 import { Home, Library, Queue } from './Home'
 import { Account, Verify } from './Account'
 import { Login } from './Login'
@@ -18,6 +19,7 @@ import './station.css'
 import './windows/apps.css'
 import './bench.css'
 import './login.css'
+import './incident.css'
 const Lab = lazy(() => import('./Workspace'))
 const Records = lazy(() => import('./Records'))
 const Admin = lazy(() => import('./Admin'))
@@ -77,6 +79,7 @@ function App() {
   }
   const session = currentSession(data, active)
   const lab = page === 'session' && session
+  const conversation = useConversation(store, session, dispatch)
   const remaining = Object.keys(tickets).filter(
     (id) =>
       (!data.inbox || data.inbox[id]) &&
@@ -223,6 +226,12 @@ function App() {
   }
   function finish(timeout = false) {
     if (!session || session.result) return
+    if (
+      session.mode !== 'Assessment' &&
+      (conversation.pending || objectives(session.w).some(([, done]) => !done))
+    )
+      return
+    say('')
     const { w, mode, started, pass } = session,
       id = w.lab,
       exam = mode === 'Assessment',
@@ -327,6 +336,7 @@ function App() {
     <Context.Provider
       value={{
         ...store,
+        conversation,
         choose,
         visitOffice,
         go,
