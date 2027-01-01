@@ -1,0 +1,8 @@
+{
+  "name": "labdesk-read-only-mcp",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3"
+  }
+}
