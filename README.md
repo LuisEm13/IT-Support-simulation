@@ -4,9 +4,11 @@ LabDesk is an independent browser simulator for IT support training. Guided and 
 
 ## Start locally
 
-See the [database setup guide and verification report](docs/supabase-audit.md) for the read-only Supabase checks, isolated MCP login and cloud-enabled local preview.
+Run `npm ci` in the project directory if dependencies are missing.
 
-From the project directory, run `npm ci` if dependencies are missing, then run `npm run dev:local`. Open [LabDesk](http://127.0.0.1:5173/). If the offline server is already running, the command prints its address. Keep the original server terminal open.
+**Save to Itlabproject.** Run `npm run preview:cloud` and open [LabDesk on port 5174](http://127.0.0.1:5174/). Select **Exit lab → Guest account → Sign in or create account**. Wait for **Synced with Supabase** before closing the browser. See the [database setup guide and verification report](docs/supabase-audit.md) for configuration and test results.
+
+**Work offline.** Run `npm run dev:local` and open [LabDesk on port 5173](http://127.0.0.1:5173/). If the offline server is already running, the command prints its address. Keep the original server terminal open.
 
 Local mode saves progress in this browser on this address and disables Supabase. Clearing site data removes local attempts. **Restart lab** replaces the attempt and stages the initial task again. Changes already made in the shared office can still affect other labs.
 

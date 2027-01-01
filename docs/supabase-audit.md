@@ -1,89 +1,74 @@
-# LabDesk database setup and verification
+# LabDesk database integration
 
-**Itlabproject** · `txbtnravlqseugsulzdk` · [Project dashboard](https://supabase.com/dashboard/project/txbtnravlqseugsulzdk)
+**Itlabproject** · `txbtnravlqseugsulzdk` · [Supabase](https://supabase.com/dashboard/project/txbtnravlqseugsulzdk)
 
-## Step-by-step na pag-check
+## Launch
 
-### 1. Kumpirmahin ang project
+Use Node 24 in the LabDesk project directory. Run `npm ci` for a clean application install. The MCP dependencies are separate. Install them with `npm ci --prefix .codex/labdesk-mcp --ignore-scripts` on a new checkout.
 
-Buksan ang project dashboard sa itaas. Dapat kasama sa address bar ang `/project/txbtnravlqseugsulzdk/` at ang pangalan ay Itlabproject. Kapag iba ang ID, huminto. Huwag mag-paste ng credentials sa chat o maglagay ng secret key, database password o access token sa frontend.
+- `npm run preview:cloud` builds LabDesk and serves it at [127.0.0.1 on port 5174](http://127.0.0.1:5174/). Open **Exit lab → Guest account → Sign in or create account**. A new account gets a learner profile, default preferences and a private queue of training tickets. The guest workspace stays separate.
+- `npm run dev:local` runs offline at [127.0.0.1 on port 5173](http://127.0.0.1:5173/). Guest progress stays in that browser. Switching ports changes browser storage.
+- In cloud mode, wait for **Synced with Supabase** before closing the browser. Use **Profile & settings** for the display name, default mode, avatar, sync status and retry. **Help Desk → Work notes** accepts private ticket attachments.
+- A stale browser cannot overwrite a newer cloud revision. Reload after a conflict. The previous local draft is retained under the per-account storage key ending in `.conflict`. There is no automatic merge between simultaneous editing sessions.
 
-### 2. Alamin kung may existing tables
+Set `VITE_SUPABASE_URL` to `https://txbtnravlqseugsulzdk.supabase.co` and use the matching public `VITE_SUPABASE_PUBLISHABLE_KEY` from the project. [Build validation](../scripts/project-config.js) pins the public key fingerprint. Re-verify the replacement key against this project before updating its fingerprint on rotation. The [client transport](../src/project.js) rejects other destinations and redirects. There is no administrative credential in the browser.
 
-Sa [Table Editor](https://supabase.com/dashboard/project/txbtnravlqseugsulzdk/editor), piliin ang **public** schema. Hanapin ang walong table sa listahan sa ibaba. Para makita sa isang result ang status, puwede ring buksan ang [SQL Editor](https://supabase.com/dashboard/project/txbtnravlqseugsulzdk/sql/new) ng Itlabproject at gamitin lang itong read-only SELECT. Walang rows ng estudyante na babasahin.
+## Live migration history
 
-```sql
-select expected.name,
-       c.oid is not null as table_exists,
-       c.relrowsecurity as rls_enabled
-from (values
-  ('lab_profiles'), ('lab_settings'), ('lab_progress'), ('lab_results'),
-  ('lab_completions'), ('lab_tickets'), ('lab_achievements'), ('lab_certificates')
-) as expected(name)
-left join pg_catalog.pg_class c
-  on c.relnamespace = 'public'::regnamespace
- and c.relname = expected.name
- and c.relkind in ('r', 'p')
-order by expected.name;
-```
+The starting catalog contained no public tables, migration entries, user accounts or matching buckets. The five [SQL migrations](../supabase/migrations) were applied in order through the project-scoped `it_lab` MCP transport. The upstream service recorded the following versions. Do not replay the files. Make future schema changes in a new, consecutive migration.
 
-- **Lahat false** — tingnan muna ang migration history para sa version `202612290001`. Kung wala rin iyon, malamang kailangan pa ang initial setup. Huwag muna patakbuhin ang migration.
-- **May true at may false**, o naitala na ang migration — huwag ulitin ang buong script. Kailangan munang ikumpara ang kasalukuyang schema, functions, policies at triggers sa draft.
-- **Lahat true** — kung may false sa RLS, suriin muna ang policies at grants bago gumamit ng accounts. Kung 404 pa rin ang API, suriin ang Data API, exposed schemas at schema cache. Panatilihing protektado ang tables. Huwag i-disable ang RLS para lang mawala ang error.
+| Local version | MCP history version | Purpose |
+| --- | --- | --- |
+| 202612290001 | 20270101150111 | Auth enrollment, profiles, results, checkpoint and certificate records |
+| 202612290002 | 20270101150131 | Learning catalog, simulation entities and owner policies |
+| 202612290003 | 20270101150144 | Revision checks, scoring and transactional checkpoint writes |
+| 202612290004 | 20270101150158 | Two private buckets and storage policies |
+| 202612290005 | 20270101150710 | Private checkpoint access, aggregate admin reporting, ticket assignments and certificate checks |
 
-### 3. I-check ang connection ng application
+## Verified database structure
 
-Sa VS Code, buksan ang **Terminal → New Terminal** sa folder ng LabDesk.
+The live catalog contained **55 public tables**. Each had RLS enabled and at least one policy. The catalog reported **62 public policies**, **65 validated foreign keys** and **5 storage object policies**. The published training content covers 11 paths and lessons with 117 practical assessment objectives.
 
-```powershell
-npm.cmd run audit:supabase
-```
-
-Dapat parehong match ang development at production settings. Ang tamang Auth issuer ay `https://txbtnravlqseugsulzdk.supabase.co/auth/v1`. Ang script ay GET-only at walang kinukuhang user records. Hihinto ito kung may maling URL, key o existing CLI link. Magbabalik ito ng nonzero status kung may table na hindi makita o hindi matukoy. Normal ang anonymous permission denial sa private tables kapag maayos ang grants. Hindi nito napapatunayan ang signed-in access.
-
-### 4. Ikonekta ang Codex nang hiwalay
-
-Ang `it_lab` ay nakatali sa Itlabproject. Hiwalay ang OAuth ng MCP sa sign-in ng estudyante. Sa Windows, gamitin ang project folder at Node 24. Sa bagong checkout lang, i-install ang hiwalay na MCP dependencies gamit ang `npm.cmd ci --prefix .codex/labdesk-mcp --ignore-scripts`.
-
-Para sa karaniwang connection check, gamitin ang command na ito.
-
-```powershell
-npm.cmd run mcp:check
-```
-
-1. Hanapin ang `MCP verified project txbtnravlqseugsulzdk` at `MCP public schema read passed`. Ang zero tables ay valid na resulta sa isang bakanteng public schema.
-2. Kung kailangan ng bagong login, gamitin ang `npm.cmd run mcp:login`. Sa browser, piliin ang Supabase account at organization ng Itlabproject. I-review ang read permissions ng **LabDesk read-only MCP** at aprubahan. Hintayin ang callback at resulta ng database check sa terminal. Huwag i-share ang browser URL o authorization code.
-3. Gamitin ang `npm.cmd run mcp:open` para sa isang bagong isolated Codex session. Inuulit muna nito ang read-only check. Kapag kailangan ng manual verification, gamitin ang prompt sa ibaba.
-
-> Use only it_lab. Call get_project_url first. Stop unless the URL is exactly https://txbtnravlqseugsulzdk.supabase.co. Then read the public table catalog with list_tables. Do not run SQL or make changes.
-
-Huwag gamitin ang default na global `supabase` server para sa LabDesk. Hindi awtomatikong nagpapalit ng server ang dati nang bukas na Codex session. Ang [VS Code](../.vscode/mcp.json) at [Codex](../.codex/config.toml) ay gumagamit ng parehong lokal na stdio adapter. Ang adapter ang nag-aasikaso ng upstream OAuth, kaya puwedeng lumabas na `unsupported` ang native OAuth ng local stdio server. Ang actual database check ang batayan ng connection.
-
-Na-reproduce ang malformed HTTP chunking sa uncompressed discovery response. Gumagamit ang adapter ng opisyal na MCP SDK, gzip at normal na TLS validation. Naka-encrypt sa Windows user account gamit ang DPAPI ang login sa `%LOCALAPPDATA%\LabDesk`. Walang token sa workspace o frontend. Hindi kailangan ng personal access token.
-
-### 5. Huminto bago ang migration
-
-Ang [SQL draft](../supabase/migrations/202612290001_labdesk.sql) ay para sa Itlabproject. Walang awtomatikong migration sa startup, build o deployment. Walang naka-link na Supabase CLI project noong audit. Ang SQL file mismo ay gagamit ng database na kasalukuyang napili ng operator. Hindi security control ang comment sa itaas ng file.
-
-Kapag may hiwalay nang pahintulot para sa migration, i-review ang current schema at migration history at maghanda ng backup kung may data. Para sa Supabase CLI, ang target na kailangang i-link ay `txbtnravlqseugsulzdk`. I-verify ulit ang link at pending migration list bago mag-apply. Kung na-apply na ang bersiyong ito, gumawa ng hiwalay na incremental migration para sa mga pagbabago. Huwag mag-replay ng initial schema. Huwag magpatakbo ng `npm test` habang bawal ang migration dahil kasama roon ang PGlite migration test.
-
-### 6. Pagkatapos lang ng approved database setup
-
-- Sa **Authentication → URL Configuration** ng Itlabproject, i-check ang allowed redirect URL para sa local preview na `http://127.0.0.1:5174`. Sa hosted deployment gamitin ang aktuwal na production origin para sa Site URL.
-- `npm.cmd run dev:local` sa port 5173 ay offline. Walang sign-in o cloud sync dito.
-- Para sa cloud-enabled build na lokal ang web server, gamitin ang `npm.cmd run preview:cloud` at buksan ang [local preview](http://127.0.0.1:5174/). Ibang browser storage ang port 5174. Hindi nito awtomatikong inililipat ang guest progress.
-- Sa **Exit lab → Guest account → Sign in or create account**, gumamit ng test account sa Itlabproject. Kumpirmahin ang email kung kailangan. Mag-save ng isang lab at tingnan kung lumabas ang **Synced with Supabase**. Mag-sign in sa ibang browser gamit ang parehong test account para ma-verify ang remote restore. Gumamit ng ikalawang test account para matiyak na hiwalay ang progress. I-verify rin ang RLS gamit ang database tests sa hiwalay na approved test environment.
-
-## Audit results
-
-| Area | Evidence and limitations |
+| Area | Tables |
 | --- | --- |
-| Frontend and Auth | One Supabase client in [cloud.js](../src/cloud.js). [project.js](../src/project.js) fixes the HTTPS origin and rejects other destinations and redirects. GET Auth settings returned 200 with email enabled. The OpenID issuer matched the intended project. No live user sign-in, signup, or write was attempted. |
-| Database routing | Profile, settings, progress, administration, certificates and the lab_verify RPC all use the same client. A local browser intercepted sign-in and RPC requests and verified the target and key without transmitting either request. All eight zero-row REST checks returned 404 PGRST205. The API could not find these relations. An authorized catalog check is still needed. |
-| Project separation | The workspace scan included application source, scripts, hidden configuration, static assets, SQL and built files. No other Supabase project URL, known previous reference, foreign publishable key, embedded access token or secret key was found. Dependencies were excluded. The global Codex configuration remains outside the workspace. |
-| MCP | Authenticated and verified through the isolated it_lab server. get_project_url returned https://txbtnravlqseugsulzdk.supabase.co and list_tables returned zero public tables at verification time. The only permitted tools are get_project_url, list_tables, list_migrations and list_extensions. No SQL or migrations were run. |
-| Migration | One local SQL draft defines eight tables, RLS, enrollment, reporting and verification. The draft now covers all 11 labs, including disassembly and network installation, current exam times and NVMe assembly. Metadata was checked without executing SQL. Neither the schema nor the policies were tested against a database. |
-| Environments | Local development and the locally built production bundle used the same public key and URL. The build rejects a changed URL or key. Only the approved publishable key is injected. Offline mode receives no key. A future key rotation requires re-verifying that key against Itlabproject and updating the public key fingerprint in [project-config.js](../scripts/project-config.js). |
-| Hosting | No linked Vercel project or hosted environment was available for inspection. In Vercel set VITE_SUPABASE_URL to https://txbtnravlqseugsulzdk.supabase.co and VITE_SUPABASE_PUBLISHABLE_KEY to the verified public key for the deployment environments you use. No deployment was made. |
+| Accounts | profiles, user_roles, user_preferences |
+| Learning | learning_paths, learning_modules, lessons, learning_progress, lesson_completions |
+| Labs | laboratories, laboratory_sessions, laboratory_progress, laboratory_configurations, simulation_events |
+| Hardware | hardware_categories, hardware_components, virtual_computers, computer_components, assembly_sessions, assembly_actions |
+| Network | network_devices, network_interfaces, network_topologies, network_connections, ip_configurations, vlans, network_simulation_sessions |
+| Server and directory | virtual_servers, domains, active_directory_users, active_directory_groups, organizational_units, group_policies, domain_join_records, server_services |
+| Help Desk | tickets, ticket_comments, ticket_assignments, ticket_work_logs, ticket_attachments, ticket_categories |
+| Assessments | assessments, assessment_questions, assessment_attempts, assessment_answers, assessment_results |
+| Recognition | achievements, user_achievements, certificates |
+| Activity | activity_logs, user_sessions, laboratory_events |
+| Shared persistence | lab_progress, lab_settings, lab_results, lab_completions |
 
-[Supabase MCP scoping](https://supabase.com/docs/guides/ai-tools/mcp) · [Codex project trust](https://developers.openai.com/codex/config-basic/) · [REST error codes](https://docs.postgrest.org/en/stable/references/errors.html) · [Supabase migrations](https://supabase.com/docs/guides/deployment/database-migrations) · [Auth redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls) · [Vite environments](https://vite.dev/guide/env-and-mode)
+## How saving works
+
+The React simulation engine handles the current interaction. [Checkpoint serialization](../src/checkpoint.js) omits temporary passwords, authentication fields, terminal history and raw pointer movements. Meaningful actions are recorded with an identifier, time, action, device and outcome. Use fictional data in free-text notes, simulated files and uploads.
+
+[Cloud sync](../src/cloud.js) coalesces changes for 750 ms, writes an account-specific browser draft and queues calls to `lab_save`. That function obtains ownership from Supabase Auth, checks the previous revision, stores the full resume snapshot and updates relational records in the same transaction. Guided and Practice keep separate shared offices. A submitted session stays locked. Practice and assessment results are preserved across restarts. A server-side trigger compares practical objectives, errors, passing score, time and simulated evidence. Only eligible assessment results can generate a server-issued certificate. The browser still runs the simulation, so this is a training assessment with client-supplied evidence.
+
+Public learning content follows publication policies. Learners cannot promote themselves, issue certificates or access other accounts' private records. Administrators can manage other profiles, settings and revocations and read aggregate passing counts. The app does not grant the first account administrator access. A trusted project owner must designate any administrator separately.
+
+The private `profile-avatars` bucket limits images to 2 MB. The private `lab-attachments` bucket limits supported images, text and PDFs to 5 MB and checks ticket ownership. PDFs for certificates are generated on demand from issued records. The GLB files remain under [public/models](../public/models). No certificate or simulation asset bucket is needed.
+
+## Operations and verification
+
+The normal [it_lab configuration](../.codex/config.toml) permits only get_project_url, list_tables, list_migrations and list_extensions. Run `npm run mcp:check` to verify the reference and read the public catalog. Use `npm run mcp:login` if OAuth expires and `npm run mcp:open` for an isolated Codex CLI session.
+
+The maintenance entry point uses the same pinned MCP transport with a separate OAuth grant for the authorized migrations. It checks the live URL before database calls and verifies the reviewed SQL fingerprint and history before each application. The regular launcher has no write tool. The Windows login is encrypted using DPAPI outside the repository. The deployment OAuth grant is separate from a learner login.
+
+Run `npm test` against disposable PostgreSQL and the simulation engine. After `npm run build`, use `npm run test:office`, `npm run test:ui` and `npm run test:3d` for browser coverage. The [live integration test](../test/it-lab-live.js) is excluded from the ordinary test suite. It provisions two temporary Auth fixtures through it_lab, exercises the actual app APIs using learner credentials, and removes only the tagged fixtures and their uploaded objects. It requires explicit authorization for the test writes.
+
+## Verification results
+
+The build, all 56 automated tests and the UI, shared office and 3D browser suites passed. The final read-only MCP check returned the expected project reference and 55 public tables.
+
+The live test signed in two temporary users, checked profile creation and read access to all 55 tables, and saved and restored sessions for all 11 labs. Restored state included a physical assembly action and a Help Desk conversation. In Edge, a saved profile change survived clearing the LabDesk cache and reloading with no console errors.
+
+The timed networking assessment produced a certificate. Public verification reflected its later revocation. A learner could neither grant themselves administrator access nor read another user's private data. An administrator could view aggregate results while private checkpoints remained inaccessible. Uploads and downloads worked in both private buckets, and the second account could not download the first account's files.
+
+Cleanup left zero test accounts, test profiles or uploaded test files. The temporary maintenance credential was removed from this computer. The normal read-only login remains available.
+
+Live tests used confirmed temporary accounts. Email delivery, signup confirmation redirects, completing every assessment in the cloud and a hosted Vercel deployment were outside the verification. Check the [Auth redirect allowlist](https://supabase.com/docs/guides/auth/redirect-urls) for the actual site origin before a public deployment.

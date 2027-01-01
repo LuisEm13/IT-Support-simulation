@@ -230,13 +230,15 @@ export default function Workspace() {
           )}
           <span className="sync" title={status}>
             <CloudCheck size={16} />
-            {status.includes('failed')
-              ? 'Sync failed'
-              : status.includes('full')
-                ? 'Storage full'
-                : status.startsWith('Local')
-                  ? 'Saved locally'
-                  : 'Saved'}
+            {status.startsWith('Saving')
+              ? 'Saving…'
+              : status.includes('failed')
+                ? 'Sync failed'
+                : status.includes('full')
+                  ? 'Storage full'
+                  : status.startsWith('Local')
+                    ? 'Saved locally'
+                    : 'Saved'}
           </span>
           {exam && <Clock />}
           <button

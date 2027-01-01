@@ -2,6 +2,7 @@ import { sla } from './engine/desk'
 import React, { useState, useEffect } from 'react'
 import { useLab, Button } from './ui'
 import { tickets, ticketNo } from './engine/catalog'
+import { Attachments } from './PrivateFiles'
 import { Monitor } from 'lucide-react'
 import { investigated, solved } from './engine/world'
 export function Timeline({ w }) {
@@ -18,7 +19,7 @@ export function Timeline({ w }) {
   )
 }
 export function Incident({ remote }) {
-  const { data, session, dispatch, go } = useLab(),
+  const { data, session, dispatch, go, user } = useLab(),
     { w } = session,
     id = w.ticket,
     s = w.support,
@@ -144,6 +145,7 @@ export function Incident({ remote }) {
           {tab === 'Work notes' && (
             <>
               <h3>Internal work notes</h3>
+              {user && <Attachments key={session.started} />}
               <p className="whitespace-pre-wrap">{s.notes || 'No notes recorded.'}</p>
               <textarea
                 aria-label="New work note"

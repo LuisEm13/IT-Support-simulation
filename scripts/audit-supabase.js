@@ -4,14 +4,14 @@ import { checkLink, projectKey } from './project-config.js'
 
 // Read public metadata only. No SQL, account creation, or user records.
 const tables = [
-  'lab_profiles',
+  'profiles',
   'lab_settings',
   'lab_progress',
   'lab_results',
   'lab_completions',
-  'lab_tickets',
-  'lab_achievements',
-  'lab_certificates',
+  'tickets',
+  'user_achievements',
+  'certificates',
 ]
 async function audit() {
   console.log('Expected project', projectUrl)

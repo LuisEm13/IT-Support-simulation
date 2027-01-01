@@ -2,6 +2,7 @@ import React, { useState, useEffect, lazy, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import { PanelLeft, Search, Bell, ChevronDown, ArrowRight, LogOut, X } from 'lucide-react'
 import { useStore, db } from './cloud'
+import { track } from './checkpoint'
 import { Context, useLab, Modal, Button, Loading, Icon, names, Launch, labKey } from './ui'
 import { labs, tickets } from './engine/catalog'
 import { act } from './engine/world'
@@ -56,7 +57,12 @@ function App() {
   const lab = page === 'session' && session
   const remaining = Object.keys(tickets).filter(
     (id) =>
-      !data.sessions[labKey('desk', 'Guided', id)]?.w.support.closed && !config.retired.includes(id),
+      (!data.inbox || data.inbox[id]) &&
+      !(
+        data.sessions[labKey('desk', 'Guided', id)]?.w.support.closed ??
+        data.inbox?.[id]?.status === 'Closed'
+      ) &&
+      !config.retired.includes(id),
   )
   const go = (key) => {
     menu(false)
@@ -143,6 +149,7 @@ function App() {
     update((next) => {
       const current = currentSession(next, active)
       commitWorld(next, current, w, type, payload)
+      track(current, type, payload, w, w.errors.length !== count)
       if (type === 'power' || type === 'running' || type === 'inspect') {
         const panels = current.panels?.[w.device]
         if (panels) {
@@ -207,7 +214,7 @@ function App() {
       next.sessions[active].result = result
       next.results.unshift(result)
       log(next, (result.passed ? 'Completed ' : 'Attempted ') + labs[id][0] + ' · ' + result.score + '%')
-      if (result.passed && exam && !next.certs.some((c) => c.lab === id)) {
+      if (!user && result.passed && exam && !next.certs.some((c) => c.lab === id)) {
         next.certs.push({
           id: uid(),
           lab: id,
@@ -239,7 +246,7 @@ function App() {
   }, [])
   useEffect(() => {
     if (user) {
-      if (!location.hash.startsWith('#verify/')) show('dashboard')
+      if (!location.hash.startsWith('#verify/')) show('entry')
       open('')
       select('')
     }
@@ -259,7 +266,7 @@ function App() {
     ) {
       select(saved.key || data.latest)
       show('session')
-    } else if (data.latest || config.disabled.includes('network')) show('dashboard')
+    } else if (user || data.latest || config.disabled.includes('network')) show('dashboard')
     else start('network', 'Guided')
   }, [ready, page])
   if (!ready || page === 'entry') return <Loading />
@@ -267,7 +274,7 @@ function App() {
     return (
       <main className="p-12">
         <h1>{blocked ? 'Account suspended' : 'Maintenance in progress'}</h1>
-        <Button onClick={() => db.auth.signOut()}>Sign out</Button>
+        <Button onClick={() => store.signOut()}>Sign out</Button>
       </main>
     )
   const current = lab ? session.w.lab : page
@@ -416,7 +423,7 @@ function App() {
             {user ? (
               <Button
                 onClick={async () => {
-                  await db.auth.signOut()
+                  await store.signOut()
                   go('dashboard')
                 }}
               >

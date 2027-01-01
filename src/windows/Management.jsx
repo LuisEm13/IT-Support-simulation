@@ -461,7 +461,7 @@ function Directory() {
                 ? obj.os + ' · ' + obj.ip
                 : 'Member of · ' + (obj.group || 'Domain Users') + '　|　OU · ' + obj.ou}
           </p>
-          {user && obj.passcode && <small>Lab password · {obj.passcode}</small>}
+          {user && obj.passcode && <small>Temporary lab password set for this session</small>}
         </div>
       )}
       {menu && <Popup {...menu} onClose={() => show(null)} />}

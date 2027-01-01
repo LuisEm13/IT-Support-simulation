@@ -251,7 +251,7 @@ function objectivesFor(id, data) {
     : labs[id][4] + ' min'
 }
 export function Library({ exams }) {
-  const { choose, start, data, config } = useLab()
+  const { choose, start, data, config, catalog } = useLab()
   return (
     <>
       <Header
@@ -271,8 +271,8 @@ export function Library({ exams }) {
                 <Badge id={id} />
                 <span className="muted">{lab[0]}</span>
               </div>
-              <h3>{lab[1]}</h3>
-              <p className="flex-1">{lab[2]}</p>
+              <h3>{catalog.find((l) => l.lab_id === id)?.objective || lab[1]}</h3>
+              <p className="flex-1">{catalog.find((l) => l.lab_id === id)?.instructions || lab[2]}</p>
               <Meta id={id} />
               <Progress value={getProgress(data, id)} />
               <Button
@@ -301,6 +301,7 @@ export function Queue() {
   const list = Object.entries(tickets)
     .filter(
       ([id, t]) =>
+        (!data.inbox || data.inbox[id]) &&
         !config.retired.includes(id) &&
         [...t, ticketNo(id)].join(' ').toLowerCase().includes(q.toLowerCase()),
     )
@@ -310,9 +311,18 @@ export function Queue() {
         id,
         t,
         s,
-        created: s?.created || data.created,
+        created: s?.created || Date.parse(data.inbox?.[id]?.created_at) || data.created,
         clock: sla(id, s, data.created),
-        state: s?.closed ? 'Closed' : s?.escalated ? 'Escalated' : s?.claimed ? 'In progress' : 'Open',
+        state:
+          !s && data.inbox?.[id]
+            ? data.inbox[id].status
+            : s?.closed
+              ? 'Closed'
+              : s?.escalated
+                ? 'Escalated'
+                : s?.claimed
+                  ? 'In progress'
+                  : 'Open',
       }
     })
     .filter((item) => filter === 'All' || item.state === filter)

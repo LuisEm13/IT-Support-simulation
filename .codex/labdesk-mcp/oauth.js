@@ -3,15 +3,19 @@ import { randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { auth } from '@modelcontextprotocol/sdk/client/auth.js'
 
 export const ref = 'txbtnravlqseugsulzdk'
+// Only the explicit deployment entry point can request a separate grant.
+// The regular Codex and VS Code transports continue to use the read-only login.
+const maintenance = !!process.argv[1] && pathToFileURL(process.argv[1]).href === new URL('./setup.js',import.meta.url).href
 export const endpoint =
-  'https://mcp.supabase.com/mcp?project_ref=' + ref + '&read_only=true&features=database,development'
+  'https://mcp.supabase.com/mcp?project_ref=' + ref + (maintenance ? '&features=database,development' : '&read_only=true&features=database,development')
 const issuer = 'https://api.supabase.com'
 const metadata = 'https://mcp.supabase.com/.well-known/oauth-protected-resource/mcp'
-const scope = 'organizations:read projects:read database:read'
-const file = () => join(process.env.LOCALAPPDATA, 'LabDesk', ref + '.oauth.dpapi')
+const scope = 'organizations:read projects:read database:read' + (maintenance ? ' database:write' : '')
+const file = () => join(process.env.LOCALAPPDATA, 'LabDesk', ref + (maintenance ? '.setup' : '') + '.oauth.dpapi')
 export const signedInBefore = () => existsSync(file())
 const ps = (command, input) => {
   const shell = join(process.env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
@@ -127,7 +131,7 @@ export async function authorize(record, interactive = false) {
   const provider = {
     redirectUrl,
     clientMetadata: {
-      client_name: 'LabDesk read-only MCP',
+      client_name: maintenance ? 'LabDesk Itlabproject migrations' : 'LabDesk read-only MCP',
       redirect_uris: [redirectUrl],
       token_endpoint_auth_method: 'client_secret_basic',
       grant_types: ['authorization_code', 'refresh_token'],

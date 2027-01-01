@@ -40,7 +40,7 @@ export function Chart({ rows }) {
   )
 }
 export default function Records({ page }) {
-  const { data, go, start, say } = useLab(),
+  const { data, go, start, say, user } = useLab(),
     [detail, view] = useState()
   if (page === 'certs')
     return (
@@ -106,13 +106,15 @@ export default function Records({ page }) {
                 data.results.some((x) => x.score === 100 && x.passed && x.mode === 'Assessment'),
               ],
               ['All paths complete', completed.length === Object.keys(labs).length],
-            ].map(([label, earned]) => (
-              <div className="line" key={label}>
-                <Trophy size={19} color={earned ? '#ed990b' : '#aeb9cb'} />
-                {label}
-                <small>{earned ? 'Earned' : 'Locked'}</small>
-              </div>
-            ))}
+            ]
+              .map(([label, value]) => [label, user ? data.awards?.includes(label) : value])
+              .map(([label, earned]) => (
+                <div className="line" key={label}>
+                  <Trophy size={19} color={earned ? '#ed990b' : '#aeb9cb'} />
+                  {label}
+                  <small>{earned ? 'Earned' : 'Locked'}</small>
+                </div>
+              ))}
           </section>
         </div>
         <section className="panel">
