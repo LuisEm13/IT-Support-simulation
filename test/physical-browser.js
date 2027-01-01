@@ -112,6 +112,8 @@ try {
     await click('Back to dashboard')
   }
   await page.goto(server?.resolvedUrls.local[0] || 'http://127.0.0.1:5173/')
+  if ((await page.locator('meta[name="labdesk-mode"]').getAttribute('content')) !== 'offline')
+    await click('Continue as guest')
   await get('Lab menu').waitFor()
   const run = (lab) => !process.env.LAB_TARGET || process.env.LAB_TARGET.includes(lab)
   if (run('build')) {

@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react'
-import { useLab, Header, Button, Modal, options } from './ui'
+import { useLab, Header, Button, options } from './ui'
 import { db } from './cloud'
 import { Avatar } from './PrivateFiles'
 import { Field } from './Controls'
 export function Account() {
-  const { data, update, open, user, status, go, say, signOut, retrySave } = useLab(),
+  const { data, update, user, status, go, say, signOut, retrySave } = useLab(),
     [name, set] = useState(data.name)
   return (
     <>
@@ -50,7 +50,7 @@ export function Account() {
               Sign out
             </Button>
           ) : (
-            db && <Button onClick={() => open('auth')}>Sign in or create account</Button>
+            db && <Button onClick={() => go('login')}>Sign in or create account</Button>
           )}
         </div>
         <div className="panel stack">
@@ -69,81 +69,6 @@ export function Account() {
         </div>
       </div>
     </>
-  )
-}
-export function Auth() {
-  const { close } = useLab(),
-    [signup, flip] = useState(false),
-    [msg, set] = useState(''),
-    [busy, wait] = useState(false)
-  async function submit(e) {
-    e.preventDefault()
-    wait(true)
-    set('')
-    const { email, password, student } = e.target.elements
-    try {
-      const creds = { email: email.value.trim(), password: password.value }
-      const { data, error } = signup
-        ? await db.auth.signUp({
-            ...creds,
-            options: {
-              emailRedirectTo: location.origin + import.meta.env.BASE_URL,
-              data: { full_name: student.value.trim() },
-            },
-          })
-        : await db.auth.signInWithPassword(creds)
-      if (error) set(error.message)
-      else if (data.session) close()
-      else set('Check your email to confirm your account.')
-    } catch {
-      set('Unable to reach the sign-in service.')
-    } finally {
-      wait(false)
-    }
-  }
-  return (
-    <Modal title={signup ? 'Create account' : 'Sign in to LabDesk'} close={close}>
-      {db ? (
-        <form className="stack" onSubmit={submit}>
-          {signup && (
-            <label>
-              Student name
-              <input name="student" required maxLength={55} />
-            </label>
-          )}
-          <label>
-            Email
-            <input name="email" type="email" required autoComplete="email" />
-          </label>
-          <label>
-            Password
-            <input
-              name="password"
-              type="password"
-              minLength={8}
-              required
-              autoComplete={signup ? 'new-password' : 'current-password'}
-            />
-          </label>
-          {msg && <p role="status">{msg}</p>}
-          <Button disabled={busy}>
-            {busy ? 'Please wait…' : signup ? 'Create account' : 'Sign in'}
-          </Button>
-          <button
-            className="link"
-            type="button"
-            onClick={() => {
-              flip(!signup)
-              set('')
-            }}
-          >
-            {signup ? 'Already registered? Sign in' : 'Create an account'}
-          </button>
-        </form>
-      ) : (
-        <p>Set the Supabase environment variables to enable sign-in.</p>
-      )}
-    </Modal>
   )
 }
 export function Verify() {

@@ -34,6 +34,7 @@ const patch = async (plug, up) => {
 }
 try {
   await page.goto(server.resolvedUrls.local[0])
+  await click('Continue as guest')
   await click('Walk me through it')
   await click('Next cue')
   await page.locator('.desktopicons .locate').waitFor()

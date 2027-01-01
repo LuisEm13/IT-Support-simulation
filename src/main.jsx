@@ -10,12 +10,14 @@ import { office, currentSession, startWorld, commitWorld } from './engine/office
 import './workplace.css'
 import { grade } from './engine/grading'
 import { Home, Library, Queue } from './Home'
-import { Account, Auth, Verify } from './Account'
+import { Account, Verify } from './Account'
+import { Login } from './Login'
 import '@fontsource-variable/inter/index.css'
 import './style.css'
 import './station.css'
 import './windows/apps.css'
 import './bench.css'
+import './login.css'
 const Lab = lazy(() => import('./Workspace'))
 const Records = lazy(() => import('./Records'))
 const Admin = lazy(() => import('./Admin'))
@@ -39,6 +41,14 @@ const groups = [
   ['Learning', ['assess', 'certs', 'progress']],
 ]
 const uid = () => crypto.randomUUID()
+const guestKey = 'labdesk.guest-session'
+function guestSession() {
+  try {
+    return sessionStorage.getItem(guestKey) === 'active'
+  } catch {
+    return false
+  }
+}
 function log(data, text) {
   data.activity.unshift({ text, date: Date.now() })
   data.activity = data.activity.slice(0, 150)
@@ -47,12 +57,24 @@ function App() {
   const store = useStore(),
     { data, update, ready, user, admin, blocked, config } = store
   const [page, show] = useState(location.hash.startsWith('#verify/') ? 'verify' : 'entry'),
+    [guest, setGuest] = useState(guestSession),
     [dialog, open] = useState(''),
     [active, select] = useState(''),
     [launch, offer] = useState(null),
     [mobile, menu] = useState(false),
     [compact, toggle] = useState(false),
     [toast, say] = useState('')
+  const needsLogin = db && !user && !guest && page !== 'verify'
+  const accessPage = needsLogin || store.recovering
+  function guestMode(enabled) {
+    setGuest(enabled)
+    try {
+      if (enabled) sessionStorage.setItem(guestKey, 'active')
+      else sessionStorage.removeItem(guestKey)
+    } catch {
+      // A guest can still work until the tab reloads if storage is unavailable.
+    }
+  }
   const session = currentSession(data, active)
   const lab = page === 'session' && session
   const remaining = Object.keys(tickets).filter(
@@ -79,6 +101,12 @@ function App() {
     }
     if (key !== 'verify' && location.hash.startsWith('#verify/'))
       history.replaceState(null, '', location.pathname)
+    if (key === 'login') {
+      guestMode(false)
+      select('')
+      show('entry')
+      return
+    }
     show(key)
     window.scrollTo(0, 0)
   }
@@ -234,6 +262,7 @@ function App() {
     }
   }, [toast])
   useEffect(() => {
+    if (accessPage) return
     function key(e) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
@@ -243,11 +272,13 @@ function App() {
     }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
-  }, [])
+  }, [accessPage])
   useEffect(() => {
     if (user) {
+      guestMode(false)
       if (!location.hash.startsWith('#verify/')) show('entry')
       open('')
+      offer(null)
       select('')
     }
   }, [user])
@@ -256,7 +287,7 @@ function App() {
     offer(null)
   }
   useEffect(() => {
-    if (!ready || page !== 'entry') return
+    if (!ready || accessPage || page !== 'entry') return
     const saved = currentSession(data, data.lastScreen || data.latest)
     if (
       saved &&
@@ -268,8 +299,22 @@ function App() {
       show('session')
     } else if (user || data.latest || config.disabled.includes('network')) show('dashboard')
     else start('network', 'Guided')
-  }, [ready, page])
-  if (!ready || page === 'entry') return <Loading />
+  }, [ready, page, accessPage])
+  if (!ready) return <Loading />
+  if (accessPage)
+    return (
+      <Login
+        key={store.recovering ? 'recovery' : 'login'}
+        recovering={store.recovering}
+        finishRecovery={store.finishRecovery}
+        signOut={store.signOut}
+        enterGuest={() => {
+          guestMode(true)
+          go('entry')
+        }}
+      />
+    )
+  if (page === 'entry') return <Loading />
   if (blocked || (config.maintenance && !admin))
     return (
       <main className="p-12">
@@ -409,7 +454,6 @@ function App() {
         </div>
       </div>
       {launch && <Launch {...launch} close={close} />}
-      {dialog === 'auth' && <Auth />}
       {dialog === 'search' && <Finder />}
       {dialog === 'profile' && (
         <Modal title={data.name} close={close}>
@@ -431,7 +475,7 @@ function App() {
                 Sign out
               </Button>
             ) : (
-              db && <Button onClick={() => open('auth')}>Sign in or create account</Button>
+              db && <Button onClick={() => go('login')}>Sign in or create account</Button>
             )}
           </div>
         </Modal>

@@ -6,7 +6,7 @@ LabDesk is an independent browser simulator for IT support training. Guided and 
 
 Run `npm ci` in the project directory if dependencies are missing.
 
-**Save to Itlabproject.** Run `npm run preview:cloud` and open [LabDesk on port 5174](http://127.0.0.1:5174/). Select **Exit lab → Guest account → Sign in or create account**. Wait for **Synced with Supabase** before closing the browser. See the [database setup guide and verification report](docs/supabase-audit.md) for configuration and test results.
+**Save to Itlabproject.** Run `npm run preview:cloud` and open [LabDesk on port 5174](http://127.0.0.1:5174/). Sign in or choose **Create account**. Wait for **Synced with Supabase** before closing the browser. See the [database setup guide and verification report](docs/supabase-audit.md) for configuration and test results.
 
 **Work offline.** Run `npm run dev:local` and open [LabDesk on port 5173](http://127.0.0.1:5173/). If the offline server is already running, the command prints its address. Keep the original server terminal open.
 
@@ -16,7 +16,7 @@ Local mode saves progress in this browser on this address and disables Supabase.
 
 [Open LabDesk on GitHub Pages](https://luisem13.github.io/IT-Support-simulation/). The repository serves the root of the `gh-pages` branch. Keep source code on `main`. Run `npm run build:pages` and `npm run test:pages` to check the production build under the repository path. Use the same verified public Supabase settings as the local cloud preview.
 
-Run `npm run deploy` to rebuild and publish only `dist-pages`. After GitHub finishes publishing, run `npm run test:pages -- --live` to check the public site with a fresh guest session. For confirmation emails, include the full site URL with its trailing slash in the Supabase Auth redirect allowlist.
+Run `npm run test:login` after the Pages build to test login, registration, password recovery and sign-out with simulated Supabase responses. Run `npm run deploy` to rebuild and publish only `dist-pages`. After GitHub finishes publishing, run `npm run test:pages -- --live` to check the public site with a fresh guest session. For confirmation and password recovery emails, include `https://luisem13.github.io/IT-Support-simulation/` with its trailing slash in the Supabase Auth redirect allowlist.
 
 ## Work in the shared office
 
@@ -31,7 +31,7 @@ Returning to an unfinished lab restores saved settings, the selected machine, op
 
 ## Try the workstation
 
-1. A fresh browser opens the guided DNS incident on **PC01**. Open **Command Prompt** and run `ipconfig /all`. Compare the DNS server with the address on **DC01**. Use **Lab guide** for the next diagnostic steps.
+1. Choose **Continue as guest** on the login page to open the guided DNS incident on **PC01** in a fresh browser. Open **Command Prompt** and run `ipconfig /all`. Compare the DNS server with the address on **DC01**. Use **Lab guide** for the next diagnostic steps.
 2. Use **LabDesk** in the upper left to choose another lab. Use **Exit lab** to return to the main workspace. An unfinished practice session resumes on reload.
 3. Select **Topology**, choose **SW01** or **R01**, and click **Open CLI**. Type `?` for commands in the current mode. Use `enable` and `show running-config` to inspect the device. Use `copy running-config startup-config` to keep configuration changes through a simulated power cycle.
 4. In **Active Directory**, build the server on **DC01**, then switch to **PC01** and **PC02** to join the domain and test access. Consult **Event Viewer** on the machine where you made a change.

@@ -6,7 +6,7 @@
 
 Use Node 24 in the LabDesk project directory. Run `npm ci` for a clean application install. The MCP dependencies are separate. Install them with `npm ci --prefix .codex/labdesk-mcp --ignore-scripts` on a new checkout.
 
-- `npm run preview:cloud` builds LabDesk and serves it at [127.0.0.1 on port 5174](http://127.0.0.1:5174/). Open **Exit lab → Guest account → Sign in or create account**. A new account gets a learner profile, default preferences and a private queue of training tickets. The guest workspace stays separate.
+- `npm run preview:cloud` builds LabDesk and serves it at [127.0.0.1 on port 5174](http://127.0.0.1:5174/). Select **Sign in**, **Create account** or **Continue as guest**. A new account gets a learner profile, default preferences and a private queue of training tickets. The guest workspace stays separate. To return to the login page from a guest lab, select **Exit lab → Guest account → Sign in or create account**.
 - `npm run dev:local` runs offline at [127.0.0.1 on port 5173](http://127.0.0.1:5173/). Guest progress stays in that browser. Switching ports changes browser storage.
 - In cloud mode, wait for **Synced with Supabase** before closing the browser. Use **Profile & settings** for the display name, default mode, avatar, sync status and retry. **Help Desk → Work notes** accepts private ticket attachments.
 - A stale browser cannot overwrite a newer cloud revision. Reload after a conflict. The previous local draft is retained under the per-account storage key ending in `.conflict`. There is no automatic merge between simultaneous editing sessions.

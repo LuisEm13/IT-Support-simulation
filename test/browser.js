@@ -37,6 +37,7 @@ try {
   }
   fs.mkdirSync('.playwright', { recursive: true })
   await page.goto(server.resolvedUrls.local[0])
+  await click('Continue as guest')
   await page.getByRole('button', { name: 'Command Prompt', exact: true }).waitFor()
   await shot('workstation')
   await page.setViewportSize({ width: 390, height: 824 })

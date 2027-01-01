@@ -114,11 +114,8 @@ async function browserCheck(email, password) {
     })
     page.setDefaultTimeout(18000)
     const click = (name) => page.getByRole('button', { name, exact: true }).first().click()
-    step = 'guest'
+    step = 'login page'
     await page.goto(server.resolvedUrls.local[0])
-    await click('Exit lab')
-    await page.locator('button.profile').click()
-    await click('Sign in or create account')
     step = 'sign-in'
     await page.locator('input[type=email]').fill(email)
     await page.locator('input[type=password]').fill(password)

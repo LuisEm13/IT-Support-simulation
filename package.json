@@ -22,6 +22,7 @@
     "test:office": "node test/office-browser.js",
     "test:3d": "node test/physical-browser.js",
     "test:pages": "node test/pages-browser.js",
+    "test:login": "node test/login-browser.js",
     "models": "node scripts/equipment.js",
     "format": "prettier --write src test"
   },

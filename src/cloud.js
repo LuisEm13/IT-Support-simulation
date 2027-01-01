@@ -112,6 +112,7 @@ async function restore(id) {
 export function useStore() {
   const [data, set] = useState(() => read()),
     [user, identify] = useState(null),
+    [recovering, setRecovering] = useState(false),
     [ready, load] = useState(!db),
     [status, sync] = useState('Local autosave'),
     [admin, authorize] = useState(false),
@@ -127,6 +128,8 @@ export function useStore() {
     if (!db) return
     let alive = true
     const sub = db.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY') setRecovering(true)
+      if (!session) setRecovering(false)
       const account = session?.user,
         id = account?.id || null
       if (current.current?.id === id) return
@@ -286,6 +289,8 @@ export function useStore() {
     catalog,
     flush,
     signOut,
+    recovering,
+    finishRecovery: () => setRecovering(false),
     retrySave: () => retryNow((n) => n + 1),
   }
 }
