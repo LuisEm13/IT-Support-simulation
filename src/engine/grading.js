@@ -27,17 +27,23 @@ export function objectives(w) {
     [
       'Install Windows Server on DC01',
       dc.os,
-      'Select Install Windows Server on DC01. Review the destination and confirm the installation.',
+      'Power on DC01. Let the server boot its attached installation media, review the disk and confirm installation. Sign in after restart.',
     ],
     [
       'Assign a static address',
-      !dc.auto && dc.ip !== '0.0.0.0',
-      'Use Network Settings. Choose manual, IP and DNS 192.168.50.10, gateway 192.168.50.1, prefix 24.',
+      !dc.auto &&
+        dc.ip !== '0.0.0.0' &&
+        (w.version !== 2 ||
+          (dc.ip === '192.168.50.10' &&
+            dc.prefix === 24 &&
+            dc.dns === dc.ip &&
+            dc.gateway === '192.168.50.1')),
+      'Use Network Settings › Edit. Choose Manual and enable IPv4. Enter IP and DNS 192.168.50.10, gateway 192.168.50.1, prefix 24.',
     ],
     [
       'Configure DNS and DHCP',
       dnsOK(w) && serviceOn(w, 'DHCP') && w.scope.active && (!w.version || e.dhcpVerified),
-      'Use Add Roles and Features in Server Manager. Open DHCP and activate a scope from 100 to 199. Set DNS to DC01 itself. Then open Services or run Get-Service DHCPServer in PowerShell on DC01 to verify.',
+      'Use Add Roles and Features in Server Manager. Open DHCP and activate a scope from 100 to 199. Set DNS to DC01 itself. Then refresh DHCP status in Services or run Get-Service DHCPServer in PowerShell on DC01 to verify.',
     ],
   ]
   switch (w.lab) {
@@ -50,7 +56,7 @@ export function objectives(w) {
         ],
         [
           'Test the default gateway',
-          e.gateway,
+          e.gateway && probe(w, a, a.gateway).ok,
           'Run ping 192.168.50.1. Successful replies isolate the issue above the local network.',
         ],
         [
@@ -61,7 +67,7 @@ export function objectives(w) {
         [
           'Correct the DNS server',
           probe(w, a, SITE).ok,
-          'Open Network Settings and change DNS to 192.168.50.10. Apply the settings.',
+          'In Network Settings choose Edit DNS. Enter 192.168.50.10 as preferred DNS and save.',
         ],
         [
           'Verify name resolution and connectivity',
@@ -87,8 +93,14 @@ export function objectives(w) {
         ],
         [
           'Place PC02 on the office VLAN',
-          a.vlan === b.vlan && reachable(w, a, b),
-          'Select PC02 and configure VLAN 1. The switch and both PCs must match.',
+          a.vlan === b.vlan &&
+            (w.version !== 2 ||
+              (w.nodes.SW01.ports?.[w.nodes.SW01.portMap.PC02]?.mode === 'access' &&
+                w.nodes.SW01.ports[w.nodes.SW01.portMap.PC02].vlan === 1)) &&
+            reachable(w, a, b),
+          'In Topology open SW01 CLI. Check show interfaces for PC02. Use enable, configure terminal, interface gi0/' +
+            w.nodes.SW01.portMap?.PC02 +
+            ', switchport mode access, switchport access vlan 1, then end.',
         ],
         [
           'Test the gateway from PC01',
@@ -130,7 +142,7 @@ export function objectives(w) {
         ],
         [
           'Create an OU, a user and a security group',
-          w.users.length && w.groups.length,
+          w.users.length && w.groups.length && w.ous.length,
           'Open AD Users and Computers on DC01. Select New OU, then New user and New group.',
         ],
         [
@@ -196,7 +208,11 @@ export function objectives(w) {
           w.install.step >= 1,
           'Choose the target OS and prepare the USB drive.',
         ],
-        ['Boot the installer', w.install.step >= 2, 'Set boot priority to USB.'],
+        [
+          'Boot the installer',
+          w.install.step >= 2,
+          'Insert the USB, power on PC01, press F12 at POST and choose USB.',
+        ],
         [
           'Partition and format the disk',
           w.install.step >= 4,

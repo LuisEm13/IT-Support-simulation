@@ -24,9 +24,11 @@ export function carries(w, a, b, vlan) {
   const config = port(w, a, b.id)
   return config.mode === 'trunk' || config.vlan === vlan
 }
-const config = (d) =>
+export const config = (d) =>
   structuredClone({
     host: d.host,
+    lan: d.lan || null,
+    dns: d.dns,
     ip: d.ip,
     prefix: d.prefix,
     vlan: d.vlan,
@@ -96,7 +98,7 @@ export function ios(w, d, input) {
   }
   if (raw === '?')
     return {
-      user: 'enable   show interfaces   show ip interface brief   show vlan brief',
+      user: 'enable   show interfaces   show interfaces counters   show mac address-table   show ip interface brief   show vlan brief',
       priv: 'configure terminal   show running-config   copy running-config startup-config   disable',
       config: 'hostname   vlan   interface GigabitEthernet 0/1   ip routing   ip route   end',
       port: 'switchport mode   switchport access vlan   ip address   shutdown   no shutdown   exit',
@@ -108,6 +110,27 @@ export function ios(w, d, input) {
     return go({ user: 'user', priv: 'user', config: 'priv', port: 'config', vlan: 'config' }[mode])
   if (raw === 'end' && mode !== 'user') return go('priv')
   if (['priv', 'user'].includes(mode)) {
+    if (raw === 'show mac address-table' && d.kind === 'Switch') {
+      return [
+        'VLAN   MAC address           Type      Port',
+        ...Object.entries(d.learned || {})
+          .filter(([id, row]) => interfaces.some((p) => p.id === id && p.up && p.vlan === row.vlan))
+          .map(([id, row]) => row.vlan + '     ' + row.mac + '   DYNAMIC   Gi0/' + d.portMap[id]),
+      ].join('\n')
+    }
+    if (raw === 'show interfaces counters')
+      return [
+        'Port    InFrames    OutFrames',
+        ...interfaces.map(
+          (p) =>
+            'Gi0/' +
+            p.n +
+            '    ' +
+            (d.counts?.[p.n]?.rx || 0) +
+            '          ' +
+            (d.counts?.[p.n]?.tx || 0),
+        ),
+      ].join('\n')
     if (raw === 'show ip interface brief')
       return (
         'Interface              IP-Address      OK? Method Status                Protocol\n' +
@@ -195,9 +218,9 @@ export function ios(w, d, input) {
       if (!c) return '% Non-volatile configuration memory is not present'
       return [
         'hostname ' + c.host,
-        ...Object.entries(c.vlans).map(([id, name]) => 'vlan ' + id + '\n name ' + name),
+        ...Object.entries(c.vlans || {}).map(([id, name]) => 'vlan ' + id + '\n name ' + name),
         ...interfaces.map(({ n }) => {
-          const p = c.ports[n] || {}
+          const p = c.ports?.[n] || {}
           return [
             'interface GigabitEthernet0/' + n,
             ' switchport mode ' + (p.mode || (c.trunk ? 'trunk' : 'access')),

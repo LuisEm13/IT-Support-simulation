@@ -197,5 +197,5 @@ export function commandExtension(w, d, raw, shell, domain) {
   }
   if (cmd === 'echo') return args.join(' ')
   if (cmd === 'help' || cmd === 'get-help')
-    return 'hostname, whoami, systeminfo, cd, ipconfig [/all | /release | /renew], ping <host>, tracert <host>, nslookup [-type=MX] <host>, arp -a, netstat -ano, gpupdate, tasklist, cls\nPowerShell: Get-Service, Get-Process, Get-ADUser -Filter *, Get-ADComputer -Filter *, Get-NetIPConfiguration'
+    return 'hostname, whoami, systeminfo, cd, dir, mkdir, echo, getmac, route print, ipconfig [/all | /release | /renew | /flushdns], ping <host>, tracert <host>, nslookup [-type=MX] <host>, arp -a, netstat -ano, gpupdate, tasklist, taskkill, shutdown, cls, exit\nPowerShell: Get-Service, Get-Process, Get-ADUser -Filter *, Get-ADComputer -Filter *, Get-NetIPConfiguration, Get-NetAdapter, Get-NetIPAddress, New-NetIPAddress, Set-DnsClientServerAddress, Test-Connection, Start-Service, Stop-Service, Restart-Service'
 }

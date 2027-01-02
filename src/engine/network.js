@@ -1,4 +1,4 @@
-import { fileSystem } from './system.js'
+import { fileSystem, fileAction, key, services, processes } from './system.js'
 import { linkUp, carries } from './ios.js'
 import { serviceQuery, commandExtension } from './services.js'
 export const LAN = '192.168.50.'
@@ -58,32 +58,100 @@ export const subnet = (a, b, bits) =>
   Math.floor(number(a) / 2 ** (32 - bits)) === Math.floor(number(b) / 2 ** (32 - bits))
 export const mask = (bits) =>
   [0, 8, 16, 24].map((n) => 256 - 2 ** (8 - Math.max(0, Math.min(bits - n, 8)))).join('.')
+export function prefixOf(s) {
+  const value = String(s).replace(/^\//, '')
+  if (/^([1-9]|[12]\d|3[0-2])$/.test(value)) return +value
+  for (let i = 1; i <= 32; i++) if (mask(i) === value) return i
+  return 0
+}
+export function addressError(w, d, v) {
+  const { ip, prefix, gateway, dns, altDns } = v
+  if (
+    ![ip, dns, gateway].every(validIP) ||
+    (altDns && !validIP(altDns)) ||
+    !Number.isInteger(prefix) ||
+    prefix < 1 ||
+    prefix > 32
+  )
+    return 'Check IPv4 addresses and subnet mask or prefix (1–32).'
+  const block = 2 ** (32 - prefix)
+  if (
+    !v.auto &&
+    (+ip.split('.')[0] === 0 ||
+      +ip.split('.')[0] >= 224 ||
+      ip.startsWith('127.') ||
+      (prefix < 31 && [0, block - 1].includes(number(ip) % block)))
+  )
+    return 'Use a unicast host address within the subnet.'
+  if (
+    !v.auto &&
+    gateway !== '0.0.0.0' &&
+    (gateway === ip ||
+      !subnet(ip, gateway, prefix) ||
+      (prefix < 31 && [0, block - 1].includes(number(gateway) % block)))
+  )
+    return 'Gateway must be another host on this subnet.'
+  if (!v.auto && ip === LAN + 30 && w.printer) return 'Duplicate IP address on this network.'
+  if (!v.auto && devices(w).some((other) => other !== d && other.ip === ip && wire(w, d, other)))
+    return 'Duplicate IP address on this network.'
+  return ''
+}
 export const ipv6 = (d) => 'fe80::' + d.mac.slice(-5).replace('-', '').toLowerCase()
 export const devices = (w) => Object.values(w.nodes)
 export const powered = (d) => !!(d?.on && d.adapter)
-export const linked = (w, d) =>
+export function wireless(w, d) {
+  const ap = w.nodes.R01
+  return !!(
+    d?.kind === 'Laptop' &&
+    d.on &&
+    d.prefs?.wifi &&
+    d.ssid &&
+    ap?.on &&
+    ap.adapter &&
+    ap.lan?.wireless &&
+    ap.lan.ssid === d.ssid
+  )
+}
+export const ethernet = (w, d) =>
   powered(d) && w.links.some((pair) => pair.includes(d.id) && linkUp(w, ...pair))
-export function wire(w, a, b, vlan = a?.vlan) {
-  if (!powered(a) || !powered(b)) return false
-  const queue = [a.id],
-    seen = new Set(queue)
+export const linked = (w, d) => ethernet(w, d) || wireless(w, d)
+export function pathBetween(w, a, b, vlan = a?.vlan) {
+  if (!a || !b) return []
+  const online = (d) => powered(d) || wireless(w, d)
+  if (!online(a) || !online(b)) return []
+  const queue = [[a.id]],
+    seen = new Set([a.id])
   while (queue.length) {
-    const id = queue.shift()
-    if (id === b.id) return true
-    for (const edge of w.links) {
-      if (!edge.includes(id) || !linkUp(w, ...edge)) continue
-      const peer = edge.find((x) => x !== id),
-        node = w.nodes[peer]
-      if (!powered(node) || seen.has(peer)) continue
-      if (!carries(w, w.nodes[id], node, vlan) || !carries(w, node, w.nodes[id], vlan)) continue
-      if (peer === b.id || node.kind === 'Switch') {
-        queue.push(peer)
+    const path = queue.shift(),
+      id = path.at(-1)
+    if (id === b.id) return path
+    const peers = w.links
+      .filter((edge) => edge.includes(id) && linkUp(w, ...edge))
+      .map((edge) => edge.find((k) => k !== id))
+    if (wireless(w, w.nodes[id])) peers.push('R01')
+    if (id === 'R01') for (const n of devices(w)) if (wireless(w, n)) peers.push(n.id)
+    for (const peer of peers) {
+      const node = w.nodes[peer]
+      if (
+        !online(node) ||
+        seen.has(peer) ||
+        !carries(w, w.nodes[id], node, vlan) ||
+        !carries(w, node, w.nodes[id], vlan)
+      )
+        continue
+      if (
+        peer === b.id ||
+        node.kind === 'Switch' ||
+        (peer === 'R01' && (wireless(w, a) || wireless(w, b)))
+      ) {
+        queue.push([...path, peer])
         seen.add(peer)
       }
     }
   }
-  return false
+  return []
 }
+export const wire = (w, a, b, vlan = a?.vlan) => pathBetween(w, a, b, vlan).length > 0
 export const conflict = (w, a) => devices(w).some((b) => b !== a && a.ip === b.ip && wire(w, a, b))
 const router = (w, a) =>
   devices(w).find(
@@ -147,8 +215,8 @@ export function reachable(w, a, b) {
   if (
     !a ||
     !b ||
-    !powered(a) ||
-    !powered(b) ||
+    !(powered(a) || wireless(w, a)) ||
+    !(powered(b) || wireless(w, b)) ||
     !a.os ||
     !b.os ||
     a.ip === '0.0.0.0' ||
@@ -215,7 +283,10 @@ export function resolve(w, d, name, depth = 0) {
   if (validIP(name)) return name
   if (name === 'localhost') return '127.0.0.1'
   if (d.host.toLowerCase() === name || ipv6(d) === name) return d.ip
-  if (!reachable(w, d, w.nodes.DC01) || d.dns !== w.nodes.DC01.ip || !dnsOK(w)) return ''
+  if (!reachable(w, d, w.nodes.DC01) || ![d.dns, d.altDns].includes(w.nodes.DC01.ip) || !dnsOK(w))
+    return ''
+  if (!w.noZone && /^(helpdesk|mail|payroll|intranet)\.training\.local$/.test(name))
+    return w.nodes.DC01.ip
   const answer = serviceQuery(w, d, name, 'A')
   if (answer) return answer
   const alias = serviceQuery(w, d, name, 'CNAME')
@@ -240,6 +311,15 @@ export function probe(w, d, target) {
 export function renew(w, d) {
   const dc = w.nodes.DC01
   if (!d.auto) return 'DHCP is disabled on this interface.'
+  const edge = devices(w).find((n) => n.kind === 'Router' && n.lan?.dhcp && wire(w, d, n))
+  if (edge && !(serviceOn(w, 'DHCP') && wire(w, d, dc) && w.scope.active)) {
+    for (let i = 200; i <= 230; i++) {
+      const ip = edge.ip.slice(0, edge.ip.lastIndexOf('.') + 1) + i
+      if (devices(w).some((n) => n !== d && n.ip === ip) || !subnet(edge.ip, ip, edge.prefix)) continue
+      Object.assign(d, { ip, dns: edge.dns, prefix: edge.prefix, gateway: edge.ip })
+      return 'Lease obtained from ' + edge.host + ' · ' + ip
+    }
+  }
   if (serviceOn(w, 'DHCP') && wire(w, d, dc) && w.scope.active && powered(dc)) {
     for (let i = w.scope.start; i <= w.scope.end; i++) {
       const opts = w.dhcp
@@ -272,7 +352,7 @@ export function command(w, d, input, shell = 'Command Prompt') {
     [cmd, arg = ''] = raw.split(/\s+/),
     e = w.evidence
   if (
-    (cmd === 'ipconfig' && !/^ipconfig( \/(all|release|renew))?$/.test(raw)) ||
+    (cmd === 'ipconfig' && !/^ipconfig( \/(all|release|renew|flushdns|displaydns))?$/.test(raw)) ||
     (cmd === 'netstat' && arg && !/^-[ano]+$/.test(arg))
   )
     return 'The syntax of the command is incorrect.'
@@ -285,6 +365,130 @@ export function command(w, d, input, shell = 'Command Prompt') {
       cmd +
       "' is not recognized as an internal or external command,\noperable program or batch file."
     )
+  if (raw === 'ipconfig /flushdns') {
+    d.resolverCache = {}
+    return 'Successfully flushed the DNS Resolver Cache.'
+  }
+  if (raw === 'getmac') return 'Physical Address       Transport Name\n' + d.mac + '      Ethernet'
+  if (raw === 'route print')
+    return [
+      'IPv4 Route Table',
+      'Network Destination     Netmask         Gateway         Interface',
+      ...(linked(w, d)
+        ? [
+            ...(d.gateway !== '0.0.0.0'
+              ? ['0.0.0.0                 0.0.0.0         ' + d.gateway + '    ' + d.ip]
+              : []),
+            [0, 8, 16, 24]
+              .map(
+                (n) =>
+                  (Math.floor(number(d.ip) / 2 ** (24 - n)) % 256) & +mask(d.prefix).split('.')[n / 8],
+              )
+              .join('.') +
+              '    ' +
+              mask(d.prefix) +
+              '    On-link     ' +
+              d.ip,
+          ]
+        : []),
+    ].join('\n')
+  if (cmd === 'dir' || cmd === 'mkdir' || (cmd === 'echo' && raw.includes('>'))) {
+    const cwd = d.cwd || 'C:\\Users\\' + (d.login || d.account)
+    const root = 'C:\\Users\\' + (d.login || d.account)
+    const dest =
+      cwd === root
+        ? 'This PC'
+        : cwd
+            .replace(root + '\\', '')
+            .replace(/^([CD]:)/, 'Local Disk ($1)')
+            .replaceAll('\\', '/')
+            .replace(/\/$/, '')
+    if (cmd === 'dir')
+      return [
+        'Directory of ' + cwd,
+        ...fileSystem(d)
+          .filter((f) => f.parent === dest)
+          .map((f) => (f.folder ? '<DIR>    ' : '         ') + f.name),
+      ].join('\n')
+    const m = /^echo\s+([^>]+)>\s*([^>]+\.txt)$/i.exec(input.trim())
+    if (cmd === 'echo' && !m) return 'Use echo text > name.txt in a writable folder.'
+    const name = m ? m[2].trim() : input.trim().slice(6).trim()
+    const path = dest + '/' + name
+    if (!m || !fileSystem(d).some((f) => key(f) === path)) {
+      let err = ''
+      fileAction(d, { op: 'new', dest, name, folder: !m }, (reason) => (err = reason))
+      if (err || !m) return err
+    }
+    if (fileSystem(d).some((f) => key(f) === path && f.folder)) return 'Access is denied.'
+    return fileAction(d, { op: 'write', path, text: m[1].trim() }, (msg) => msg)
+  }
+  if (raw === 'get-netadapter')
+    return (
+      'Name       Status         LinkSpeed   MacAddress\nEthernet   ' +
+      (!d.adapter ? 'Disabled' : ethernet(w, d) ? 'Up' : 'Disconnected') +
+      '      ' +
+      (ethernet(w, d) ? '1 Gbps' : '0 bps') +
+      '     ' +
+      d.mac
+    )
+  if (raw === 'get-netipaddress')
+    return 'InterfaceAlias : Ethernet\nIPAddress : ' + d.ip + '\nPrefixLength : ' + d.prefix
+  if (
+    cmd === 'new-netipaddress' ||
+    cmd === 'set-dnsclientserveraddress' ||
+    /^(start|stop|restart)-service$/.test(cmd)
+  ) {
+    if (shell !== 'PowerShell') return 'Command not recognized. Use PowerShell.'
+    if (!d.elevated) return 'Access denied. Run PowerShell as administrator.'
+    const match =
+      /^new-netipaddress -interfacealias ["']?ethernet["']? -ipaddress (\S+) -prefixlength (\d+)(?: -defaultgateway (\S+))?$/.exec(
+        raw,
+      )
+    const names =
+      /^set-dnsclientserveraddress -interfacealias ["']?ethernet["']? -serveraddresses (["'\d., ]+)$/.exec(
+        raw,
+      )
+    const service = /^(start|stop|restart)-service (?:-name )?(\w+)$/.exec(raw)
+    if (service) {
+      const row = services(w, d).find(([k]) => k.toLowerCase() === service[2])
+      if (!row) return 'Cannot find service.'
+      const on = service[1] !== 'stop'
+      const k = { spooler: 'spool', wuauserv: 'updater', mpssvc: 'firewall', termservice: 'rdp' }[
+        service[2]
+      ]
+      if (k) {
+        d[k] = on
+        if (k === 'spool' && service[1] === 'restart') d.queue = 0
+      } else if (d.id === 'DC01' && w.roles.includes(row[1])) {
+        ;(w.stopped ??= {})[row[1]] = !on
+        if (row[1] === 'DNS') w.noDns = !on
+      } else return 'Service control is unavailable for this service.'
+      return row[0] + ' ' + (on ? 'Running' : 'Stopped')
+    }
+    if (!match && !names)
+      return 'Invalid parameter. Specify -InterfaceAlias Ethernet and address parameters.'
+    const servers = names?.[1].replace(/['" ]/g, '').split(',')
+    if (servers?.length > 2) return 'Specify up to two DNS servers.'
+    const settings = match
+      ? { ip: match[1], prefix: +match[2], gateway: match[3] || '0.0.0.0', auto: false }
+      : { dns: servers[0], altDns: servers[1] || '' }
+    const reason = addressError(w, d, { ...d, ...settings })
+    if (reason) return reason
+    Object.assign(d, settings)
+    return 'Ethernet   ' + d.ip + '/' + d.prefix + '   DNS ' + d.dns
+  }
+  if (cmd === 'taskkill') {
+    const target = /^taskkill (?:\/f )?\/(pid|im) (\S+)(?: \/f)?$/.exec(raw)
+    if (!target) return 'Usage: taskkill /PID number or /IM image.exe'
+    const proc = processes(w, d).find(([n, id]) =>
+      target[1] === 'pid' ? id === +target[2] : n.toLowerCase() === target[2],
+    )
+    if (!proc) return 'Process not found.'
+    if (proc[1] === 1152) d.shutdown = true
+    else if (proc[1] >= 4000) d.running.splice(proc[1] - 4000, 1)
+    else return 'Access denied.'
+    return 'Process ' + proc[0] + ' terminated.'
+  }
   const extended = commandExtension(w, d, raw, shell, domainOK(w, d))
   if (extended !== undefined) return extended
   if (cmd === 'nslookup' && arg && (arg.startsWith('-type=') || validIP(arg))) {
@@ -317,7 +521,10 @@ export function command(w, d, input, shell = 'Command Prompt') {
     return [
       d.os + ' IP Configuration',
       'Host Name . . . . : ' + d.host,
-      'Ethernet adapter : ' + (linked(w, d) ? 'Connected' : 'Media disconnected'),
+      'Ethernet adapter : ' + (ethernet(w, d) ? 'Connected' : 'Media disconnected'),
+      ...(d.kind === 'Laptop'
+        ? ['Wireless LAN adapter Wi-Fi : ' + (wireless(w, d) ? d.ssid : 'Media disconnected')]
+        : []),
       'IPv4 Address . . : ' + d.ip,
       'Subnet Mask  . . : ' + mask(d.prefix),
       'Default Gateway  : ' + d.gateway,
@@ -326,11 +533,17 @@ export function command(w, d, input, shell = 'Command Prompt') {
             'Link-local IPv6  : ' + ipv6(d) + (d.ip6 ? '\nIPv6 Address     : ' + d.ip6 : ''),
             'Physical Address : ' + d.mac,
             'DHCP Enabled . . : ' + (d.auto ? 'Yes' : 'No'),
-            'DNS Servers  . . : ' + d.dns,
+            'DNS Servers  . . : ' + d.dns + (d.altDns ? '\n                   ' + d.altDns : ''),
           ]
         : []),
     ].join('\n')
   }
+  if (raw === 'ipconfig /displaydns')
+    return (
+      Object.entries(d.resolverCache || {})
+        .map(([name, ip]) => name + '    A    ' + ip)
+        .join('\n') || 'No records in DNS resolver cache.'
+    )
   if (raw === 'arp -a')
     return (
       'Internet Address    Physical Address    Type\n' +
@@ -380,7 +593,7 @@ export function command(w, d, input, shell = 'Command Prompt') {
       }
       return (
         'Server: ' +
-        d.dns +
+        (ip && d.altDns === w.nodes.DC01.ip ? d.altDns : d.dns) +
         '\n' +
         (ip ? 'Name: ' + arg + '\nAddress: ' + ip : 'DNS query failed. Check the server and record.')
       )
@@ -389,7 +602,25 @@ export function command(w, d, input, shell = 'Command Prompt') {
       if (w.lab === 'desk' && arg === SITE && linked(w, d)) mark('diagnosed')
       return 'Could not find host ' + arg + '.'
     }
+    if (ok && !validIP(arg) && cmd !== 'nslookup' && /^[a-z0-9.-]+$/i.test(arg))
+      (d.resolverCache ??= {})[arg] = ip
     if (ok && peer) d.cache[ip] = peer.mac
+    if (ok && ['ping', 'test-connection', 'tracert'].includes(cmd)) {
+      const end = peer || router(w, d)
+      if (end && d !== end)
+        for (const s of devices(w)) {
+          if (s.kind !== 'Switch' || !wire(w, d, s) || !wire(w, end, s)) continue
+          const src = s.portMap?.[d.id],
+            dst = s.portMap?.[end.id]
+          if (!src || !dst) continue
+          for (const n of [d, end]) {
+            ;(s.learned ??= {})[n.id] = { mac: n.mac, vlan: n.vlan }
+            const counters = ((s.counts ??= {})[s.portMap[n.id]] ??= { rx: 0, tx: 0 })
+            counters.rx += 4
+            counters.tx += 4
+          }
+        }
+    }
     if (ip === d.gateway && ok) mark('gateway')
     if (ip === w.nodes.DC01.ip && ok) mark('dcPing')
     if (arg === SITE && ok) {

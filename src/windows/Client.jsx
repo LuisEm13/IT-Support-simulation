@@ -1,4 +1,6 @@
-import { Browser } from './Browser'
+import { Reader } from './Reader'
+import { printerStatus } from '../engine/peripherals'
+import { Browser, ManagementTerminal } from './Browser'
 import { usePanel } from './usePanel'
 import { volumes } from '../engine/setup'
 import React, { useState } from 'react'
@@ -27,7 +29,7 @@ import { Action, Field, Form, NetworkSettings, Security } from '../Controls'
 import { useLab } from '../ui'
 import { Mmc, Dialog, Grid, Glyph } from './Chrome'
 import { processes, services, usage } from '../engine/system'
-import { linked, reachable } from '../engine/network'
+import { ethernet, linked, reachable, wireless } from '../engine/network'
 import { Packet } from '../Packet'
 const sections = {
   System: Monitor,
@@ -74,7 +76,14 @@ function SettingsApp({ open, initial }) {
         {Object.entries(sections)
           .filter(([k]) => k.toLowerCase().includes(q.toLowerCase()))
           .map(([k, I]) => (
-            <button key={k} className={page === k ? 'sel' : ''} onClick={() => set(k)}>
+            <button
+              key={k}
+              className={page === k ? 'sel' : ''}
+              onClick={() => {
+                set(k)
+                dispatch('review', { page: k })
+              }}
+            >
               <I size={16} />
               {k}
             </button>
@@ -102,9 +111,28 @@ function SettingsApp({ open, initial }) {
                 onChange={(e) => pref('light', +e.target.value)}
               />
             </label>
-            {check('Battery saver', 'saver')}
+            <label>
+              Sound volume{' '}
+              <input
+                type="range"
+                value={prefs.sound ?? 60}
+                onChange={(e) => pref('sound', +e.target.value)}
+              />
+            </label>
+            {d.kind === 'Laptop' && (
+              <>
+                <div>
+                  Power & battery · {d.powerState?.battery ?? 86}%{' '}
+                  {d.powerState?.ac ? 'Charging' : 'Battery'}
+                </div>
+                {check('Battery saver', 'saver')}
+              </>
+            )}
+            {!w.rig && (
+              <button onClick={() => dispatch('device', { id: d.id, op: 'sleep' })}>Sleep</button>
+            )}
             <Action type="rdp">{d.rdp ? 'Disable' : 'Enable'} Remote Desktop</Action>
-            {d.id !== 'DC01' && <Action type="connect">Connect to DC01</Action>}
+            {!w.room && !w.rig && d.id !== 'DC01' && <Action type="connect">Connect to DC01</Action>}
             {link('Storage', () => open('Disk Management'), HardDrive)}
             {link('Recovery', () => open('System Restore'), RefreshCw)}
             {link('Network adapter', () => open('Network Settings'), Network)}
@@ -120,13 +148,35 @@ function SettingsApp({ open, initial }) {
         )}
         {page === 'Network & Internet' && (
           <>
-            <p>
-              {linked(w, d) ? 'Connected' : 'Disconnected'} · {prefs.wifi ? 'Wi-Fi' : 'Ethernet'}
-            </p>
-            {check('Wi-Fi', 'wifi')}
-            {link('Ethernet properties', () => open('Network Settings'), Network)}
+            <p>{ethernet(w, d) ? 'Connected' : 'Disconnected'} · Ethernet</p>
+            {d.kind === 'Laptop' ? (
+              <>
+                {check('Wi-Fi', 'wifi')}
+                <p>Wi-Fi · {wireless(w, d) ? d.ssid : prefs.wifi ? 'Not connected' : 'Off'}</p>
+                {prefs.wifi && w.nodes.R01.on && w.nodes.R01.lan?.wireless && (
+                  <Action type="wifi">
+                    {wireless(w, d) ? 'Disconnect' : 'Connect to'} {w.nodes.R01.lan.ssid}
+                  </Action>
+                )}
+              </>
+            ) : (
+              <p>Wi-Fi adapter not installed</p>
+            )}
+            <p>VPN · No VPN service in this scenario</p>
+            {link(
+              'Ethernet',
+              () => {
+                set('Ethernet')
+                dispatch('review', { page: 'Ethernet' })
+              },
+              Network,
+            )}
+            {link('Advanced network settings', () => open('Network Settings', 'connections'), Network)}
             {link('Packet Monitor', () => open('Packet Monitor'), Activity)}
           </>
+        )}
+        {page === 'Ethernet' && (
+          <NetworkSettings key={[d.ip, d.prefix, d.dns, d.altDns, d.auto, d.gateway].join('-')} />
         )}
         {page === 'Personalization' && (
           <>
@@ -144,9 +194,7 @@ function SettingsApp({ open, initial }) {
           <>
             <b>Installed apps</b>
             <p>Windows system applications</p>
-            <Action type={d.apps.length ? 'uninstall' : 'app'}>
-              {d.apps.length ? 'Uninstall PDF Reader' : 'Install PDF Reader'}
-            </Action>
+            <Reader />
             {link('Startup', () => open('Task Manager', 'Startup apps'), Activity)}
           </>
         )}
@@ -207,9 +255,28 @@ function SettingsApp({ open, initial }) {
   )
 }
 function Control({ open }) {
+  const [step, go] = useState(0)
+  if (step)
+    return (
+      <div className="appsheet stack">
+        <button onClick={() => go(0)}>Control Panel › Network and Internet</button>
+        {step === 1 ? (
+          <button onClick={() => go(2)}>Network and Sharing Center</button>
+        ) : (
+          <>
+            <h2>Network and Sharing Center</h2>
+            <button onClick={() => open('Network Settings', 'connections')}>
+              Change adapter settings
+            </button>
+          </>
+        )}
+      </div>
+    )
   const items = [
+    ['Power Options', 'Settings', ['Settings']],
+    ['System Properties', 'Directory', ['Device Manager']],
     ['System and Security', 'Security', ['Windows Defender Firewall', 'System Restore', 'Event Viewer']],
-    ['Network and Sharing Center', 'Network Settings', ['Network Settings', 'Packet Monitor']],
+    ['Network and Internet', 'Network Settings', ['Network Settings', 'Packet Monitor']],
     ['Programs and Features', 'Settings', ['Settings']],
     ['Devices and Printers', 'Printers', ['Printers', 'Device Manager']],
     ['User Accounts', 'Directory', ['Directory']],
@@ -228,7 +295,18 @@ function Control({ open }) {
           <section key={name}>
             <Glyph name={app} size={38} />
             <div>
-              <button onClick={() => open(app, app === 'Settings' ? 'Apps' : undefined)}>{name}</button>
+              <button
+                onClick={() =>
+                  app === 'Network Settings'
+                    ? go(1)
+                    : open(
+                        app,
+                        name === 'Power Options' ? 'System' : app === 'Settings' ? 'Apps' : undefined,
+                      )
+                }
+              >
+                {name}
+              </button>
               {links.map((k) => (
                 <button key={k} onClick={() => open(k, k === 'Settings' ? 'Apps' : undefined)}>
                   {k === 'Settings' ? 'Install or remove a program' : k}
@@ -365,6 +443,12 @@ function Services() {
     d = w.nodes[w.device]
   return (
     <>
+      {d.id === 'PC01' && (
+        <button onClick={() => dispatch('review', { page: 'Services' })}>Refresh services</button>
+      )}
+      {d.id === 'DC01' && w.roles.includes('DHCP') && (
+        <button onClick={() => dispatch('review', { page: 'DHCPServer' })}>Refresh DHCP status</button>
+      )}
       <Grid
         head={['Name', 'Status', 'Control']}
         rows={services(w, d).map(([key, label, on]) => {
@@ -461,6 +545,7 @@ function Device() {
 function Events() {
   const {
       session: { w },
+      dispatch,
     } = useLab(),
     d = w.nodes[w.device],
     [page, set] = usePanel('eventViewer', 'Windows Logs'),
@@ -477,13 +562,21 @@ function Events() {
       set={(n) => {
         set(n)
         select(0)
+        if (n === 'Security') {
+          const event = d.events?.find((item) => item.log === n)
+          if (event) dispatch('review', { page: n, event: event.id })
+        }
       }}
     >
       <Grid
         head={['Level', 'Date and Time', 'Source', 'Event ID', 'Log']}
         rows={rows.map((r) => [r.level, new Date(r.time).toLocaleString(), r.source, r.id, r.log])}
         selected={i}
-        select={select}
+        select={(index) => {
+          select(index)
+          const event = rows[index]
+          if (event) dispatch('review', { page: event.log, event: event.id })
+        }}
       />
       {rows[i] && (
         <div className="appsheet">
@@ -566,7 +659,8 @@ export function Client({ name, open, initial, end }) {
           <Printer size={42} />
           <h2>Office Laser Printer on DC01</h2>
           <p>
-            {reachable(w, d, w.nodes.DC01) ? 'Online' : 'Offline'} · {d.queue} pending jobs
+            {reachable(w, d, w.nodes.DC01) ? printerStatus(w) : 'Print server offline'} · {d.queue}{' '}
+            pending jobs
           </p>
           <Grid
             head={['Document', 'Status']}
@@ -603,10 +697,15 @@ export function Client({ name, open, initial, end }) {
       return (
         <div className="appsheet">
           <h2>Network & Internet　›　Ethernet</h2>
-          <NetworkSettings key={[d.ip, d.dns, d.gateway, d.prefix, d.host, d.vlan].join('-')} />
+          <NetworkSettings
+            classic={initial === 'connections'}
+            key={[d.ip, d.auto, d.altDns, d.dns, d.gateway, d.prefix, d.host, d.vlan].join('-')}
+          />
           <button onClick={() => open('Packet Monitor')}>Packet Monitor</button>
         </div>
       )
+    case 'SSH Terminal':
+      return <ManagementTerminal />
     case 'Web Browser':
       return <Browser />
     case 'Security':

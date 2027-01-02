@@ -3,7 +3,7 @@ import { port, ports, appliance } from './engine/ios.js'
 
 export const sessionId = (s) => s.key + '-' + s.started
 export function checkpoint(data) {
-  // Terminal transcripts can contain pasted credentials. They are ephemeral.
+  // Only retain bounded, recognized diagnostic commands. Never store arbitrary shell input.
   const snapshot = JSON.parse(
     JSON.stringify(data, (k, v) => {
       if (
@@ -12,9 +12,21 @@ export function checkpoint(data) {
         )
       )
         return undefined
-      // Only command transcripts are ephemeral. A customer fact named
-      // "history" is a short observation, never a shell transcript.
-      if ((k === 'history' && Array.isArray(v)) || k === 'terminal') return []
+      if ((k === 'history' || k === 'terminal') && Array.isArray(v)) {
+        const known =
+          k === 'history'
+            ? /^(?:ipconfig(?: \/(?:all|renew|release|flushdns))?|get-net(?:adapter|ipconfiguration|ipaddress)|hostname|whoami|arp -a|route print|getmac|(?:ping|tracert|test-connection|nslookup|resolve-dnsname) (?:[\d.]{7,15}|portal\.example\.com|(?:PC|SW|R|LT|DC)\d+))$/i
+            : /^(?:enable|conf(?:igure terminal| t)|end|exit|show (?:vlan brief|ip interface brief|interfaces|ip route)|interface gi0\/\d+|switchport (?:access vlan \d{1,4}|mode (?:access|trunk))|copy running-config startup-config)$/i
+        return v
+          .filter((row) => known.test(row?.line))
+          .slice(-20)
+          .map(({ line, output, shell, prefix }) => ({
+            line,
+            output: String(output || '').slice(0, 1700),
+            shell,
+            prefix,
+          }))
+      }
       if (typeof v === 'string')
         return v.replace(
           /\b(?:sbp_|sb_secret_|sk-(?:proj-)?)[\w-]{10,}|Bearer\s+\S+|eyJ[\w-]+\.[\w-]+\.[\w-]+|\b(?:password|passcode|api key|secret|token)\s*(?:is\s+|[:=]\s*)\S+/gi,
@@ -31,10 +43,29 @@ export function checkpoint(data) {
 export function track(s, type, p, w, failed) {
   if (['running', 'use', 'view', 'notes', 'resolutionNote'].includes(type)) return
   const entry = { id: crypto.randomUUID(), time: Date.now(), type, device: w.device, failed }
+  if (type === 'device') {
+    entry.action = p.op
+    entry.device = p.id || w.device
+  }
   if (type === 'inspect') entry.tool = p.name
   if (type === 'triage' || type === 'classify') entry.priority = w.support.triage
   if (type === 'shop') {
     entry.action = p.op
+    if (!failed && p.op === 'gesture') {
+      if (w.rig) {
+        entry.power = w.rig.live ? 'running' : w.rig.ac ? 'standby' : 'isolated'
+        if (p.key === 'driver') entry.fitted = w.rig.screws[p.target?.split(':')[0]]
+        entry.inventory = {
+          mounted: w.rig.installed.length,
+          recovered: w.rig.tray.length,
+        }
+      } else if (w.room) entry.patchCount = w.room.cables.length
+      else if (w.cable.physical) {
+        entry.end = w.cable.side || 0
+        entry.stage = w.cable.ends[entry.end].stage
+        if (w.cable.report) entry.continuity = w.cable.report.pass
+      }
+    }
     if (typeof p.key === 'string') entry.part = p.key
     if (typeof p.target === 'string') entry.target = p.target
   }

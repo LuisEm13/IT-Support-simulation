@@ -1,3 +1,4 @@
+import { operator } from './device-fixture.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { office, startWorld, commitWorld, currentSession } from '../src/engine/office.js'
@@ -85,7 +86,14 @@ test('server provisioning, service status and actual lease affect the domain and
   const { session } = lab(),
     a = session(),
     server = session('server')
+  const operatorServer = operator(server)
+  server.run('power')
+  operatorServer.settle()
   server.run('serverInstall')
+  operatorServer.settle()
+  operatorServer.panel('DC01', 'unlock')
+  operatorServer.panel('DC01', 'signin', { pin: '2468' })
+  operatorServer.settle()
   server.run('network', {
     ...server.w.nodes.DC01,
     auto: false,
@@ -149,10 +157,17 @@ test('physical inventory, OS disk and installed Ethernet driver survive a switch
     a = session(),
     rig = session('hardware')
   rig.advance()
+  operator(rig).settle()
   assert.match(a.cmd('systeminfo'), /16,384 MB/)
   const setup = session('os')
   setup.run('install', { os: 'Windows 11' })
-  setup.run('install', { boot: 'USB' })
+  const op = operator(setup)
+  op.panel('PC01', 'media')
+  setup.run('power')
+  setup.w.nodes.PC01.powerState.due = 1
+  op.panel('PC01', 'tick')
+  op.panel('PC01', 'key', { key: 'F12' })
+  op.panel('PC01', 'exit', { once: 'USB' })
   setup.run('install', { op: 'selectDisk', index: 1 })
   assert.match(setup.run('install', { scheme: 'MBR', size: 180 }), /GPT/)
   assert.match(setup.run('install', { scheme: 'GPT', size: 800 }), /fit/)
@@ -164,6 +179,10 @@ test('physical inventory, OS disk and installed Ethernet driver survive a switch
   assert.match(setup.run('install', { name: 'User' }), /Wait/)
   for (let i = 0; i < 10; i++) setup.run('install', { op: 'copy' })
   setup.run('install', { name: 'User' })
+  op.settle()
+  op.panel('PC01', 'unlock')
+  op.panel('PC01', 'signin', { pin: '2468' })
+  op.settle()
   assert.equal(a.w.nodes.PC01.account, 'User')
   assert.equal(a.w.nodes.PC01.volume, 240)
   assert.match(JSON.stringify(volumes(a.w.nodes.PC01)), /Disk 1 · C:/)
@@ -175,14 +194,26 @@ test('physical patch, pull, and reconnect work from rack and installation views'
   const { session } = lab(),
     a = session(),
     r = session('installation')
-  r.advance()
-  r.run('shop', { op: 'configure', id: 'PC01', ip: '192.168.50.100', vlan: 1, gateway: '192.168.50.1' })
+  const op = operator(r)
+  op.mount()
+  op.power()
+  op.open()
+  op.configure()
+  op.serial()
+  op.open()
   assert.equal(a.w.nodes.LT01.ip, '192.168.50.102')
   assert.equal(a.w.plant.cables.length, 6)
+  op.verify()
+  assert.equal(grade(r.w).passed, true)
+  assert.ok(!('proof' in a.w.plant))
+  assert.ok(!('configured' in a.w.plant))
   assert.equal(linked(a.w, a.w.nodes.PC01), true)
   assert.equal(probe(a.w, a.w.nodes.PC01, 'LT01').ok, true)
   a.run('link', { a: 'PC01', b: 'SW01' })
   assert.equal(r.w.room.cables.length, 5)
+  assert.deepEqual(r.w.room.proof, {})
+  assert.equal(r.w.room.configured, true)
+  assert.equal(grade(r.w).passed, false)
   assert.equal(linked(r.w, r.w.nodes.PC01), false)
   a.run('link', { a: 'PC01', b: 'SW01' })
   assert.equal(r.w.room.cables.length, 6)
@@ -246,6 +277,7 @@ test('two routers forward across a transit link only with return routes and conn
   }
   a.run('add', { kind: 'Router' })
   const router = a.w.device
+  a.run('power')
   a.run('link', { a: 'PC02', b: 'SW01' })
   a.run('link', { a: 'R01', b: router })
   a.run('link', { a: router, b: 'PC02' })

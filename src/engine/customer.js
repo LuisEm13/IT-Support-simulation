@@ -1,3 +1,4 @@
+import { printerStatus } from './peripherals.js'
 import { tickets } from './catalog.js'
 import { probe, linked, SITE, internet, reachable, access, domainOK } from './network.js'
 import { interpret, normalize } from './intent.js'
@@ -146,19 +147,25 @@ export function observations(w, working, language) {
           'I can’t find a PDF reader in my apps.',
           'Wala akong makitang pambukas ng PDF sa mga programa ko.',
         ),
-    printer: !reachable(w, d, dc)
-      ? say('I can’t reach the office printer.', 'Hindi maabot ang printer sa opisina.')
-      : d.queue
+    printer:
+      printerStatus(w) !== 'Ready'
         ? say(
-            'My print jobs are still waiting in the queue.',
-            'Nakapila pa rin ang mga ipinapa-print ko.',
+            'The printer shows ' + printerStatus(w) + '.',
+            'Nakalagay sa printer ang ' + printerStatus(w) + '.',
           )
-        : w.evidence.print
-          ? say('The test page came out.', 'Lumabas ang test page.')
-          : say(
-              'The queue is empty. I haven’t seen a test page.',
-              'Walang nakapila. Wala pa akong nakitang test page.',
-            ),
+        : !reachable(w, d, dc)
+          ? say('I can’t reach the office printer.', 'Hindi maabot ang printer sa opisina.')
+          : d.queue
+            ? say(
+                'My print jobs are still waiting in the queue.',
+                'Nakapila pa rin ang mga ipinapa-print ko.',
+              )
+            : w.evidence.print
+              ? say('The test page came out.', 'Lumabas ang test page.')
+              : say(
+                  'The queue is empty. I haven’t seen a test page.',
+                  'Walang nakapila. Wala pa akong nakitang test page.',
+                ),
     account: !directory
       ? say('Windows can’t reach the domain.', 'Hindi maabot ng Windows ang domain.')
       : mia?.locked
@@ -212,6 +219,23 @@ export function observations(w, working, language) {
       'Pwede mo ba akong gabayan sa hakbang na iyon?',
     ),
     clarify: say('Which part would you like me to check?', 'Ano ang gusto mong tingnan ko?'),
+  }
+  if (d.hardware && d.on && d.os) {
+    if (!d.hardware.ramGB || !d.hardware.gpu)
+      state.hardware = say(
+        'The power light is on, but the screen stays blank.',
+        'Bukas ang power light pero walang display.',
+      )
+    else if (!connected)
+      state.hardware = say(
+        'The desktop loads. The network icon shows no connection.',
+        'Bumubukas ang desktop. Walang koneksyon sa network icon.',
+      )
+    else if (d.driver)
+      state.hardware = say(
+        'The computer starts and I can see the desktop and network icon.',
+        'Bumubukas ang computer at nakikita ko ang desktop at network icon.',
+      )
   }
   if (!d.on || !d.os)
     for (const topic of [

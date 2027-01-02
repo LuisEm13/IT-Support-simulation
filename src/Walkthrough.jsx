@@ -5,6 +5,30 @@ import { direction } from './engine/direct'
 import { contacts } from './engine/mounts'
 
 function steps(w, i) {
+  if (w.screen) {
+    const state = w.nodes[w.screen].powerState
+    if (state.phase === 'locked') return ['Click to sign in']
+    if (state.phase === 'login' || (state.serial && !state.authorized))
+      return ['Training PIN', 'Sign in']
+    if (w.rig) return ['F2 · Setup', 'Boot priority', 'Save and Exit']
+    if (w.screen === 'PC01' && i === 13)
+      return [
+        'Start menu',
+        'Settings',
+        'Network & Internet',
+        'Ethernet',
+        'Edit',
+        'IP assignment',
+        'IPv4',
+        'IPv4 address',
+        'Subnet prefix or mask',
+        'Default gateway',
+        'Preferred DNS server',
+        'Save',
+      ]
+    if (w.screen === 'SW01' && i === 14) return ['Command line']
+    return w.screen === 'PC01' && i === 15 ? ['Command Prompt', 'Command line'] : ['Back to Bench']
+  }
   if (w.rig || w.room || w.cable.physical) {
     const task = taskFor(w)
     const t = task.key && contacts(w, task.key).find((v) => v.name === task.target)
@@ -18,8 +42,17 @@ function steps(w, i) {
       : [task.text]
   }
   const deploy = [
-    ['DC01', 'Install Windows Server', 'Confirm installation'],
-    ['DC01', 'Network Settings', 'IP assignment', 'IPv4 address', 'DNS server', 'Apply settings'],
+    ['DC01', 'Power on DC01', 'Install Windows Server', 'Confirm installation'],
+    [
+      'DC01',
+      'Network Settings',
+      'Edit',
+      'IP assignment',
+      'IPv4',
+      'IPv4 address',
+      'Preferred DNS server',
+      'Save',
+    ],
     [
       'DC01',
       'Server Manager',
@@ -43,13 +76,13 @@ function steps(w, i) {
       ['PC01', 'Command Prompt', 'Command line'],
       ['PC01', 'Command Prompt', 'Command line'],
       ['PC01', 'Command Prompt', 'Command line'],
-      ['PC01', 'Settings', 'Network & Internet', 'Ethernet properties', 'DNS server', 'Apply settings'],
+      ['PC01', 'Settings', 'Network & Internet', 'Ethernet', 'Edit DNS', 'Preferred DNS server', 'Save'],
       ['PC01', 'Command Prompt', 'Command line'],
     ],
     topology: [
       ['Rack view', 'Inspect PP'],
       ['Rack view', 'Lift the loose PC01 plug into its switch jack.'],
-      ['Topology', 'Select PC02', 'VLAN', 'Apply settings'],
+      ['Topology', 'Select SW01', 'Open CLI', 'Command line'],
       ['PC01', 'Command Prompt', 'Command line'],
       ['PC01', 'Web Browser', 'Go'],
     ],
@@ -103,7 +136,7 @@ function steps(w, i) {
     ],
     os: [
       ['Installation media', 'Prepare bootable USB'],
-      ['BIOS first boot device', 'Boot installer'],
+      ['Insert installation USB', 'Power on PC01', 'F12 · Boot menu', 'USB'],
       ['Partition table', 'Size (GB)', 'Create partition', 'Filesystem', 'Format disk'],
       ['Local account', 'Finish installation'],
       ['Start menu', 'Device Manager', 'Install Ethernet driver'],
@@ -127,7 +160,7 @@ export default function Walkthrough({ w, index }) {
   const path = steps(w, index)
   const [n, move] = useState(-1),
     label = path[n]
-  const physical = w.rig || w.cable.physical || w.room
+  const physical = !w.screen && (w.rig || w.cable.physical || w.room)
   useEffect(() => {
     if (!label || physical) return
     let last
@@ -176,7 +209,7 @@ export default function Walkthrough({ w, index }) {
         <button onClick={() => move(-1)}>Close</button>
         {n > 0 && <button onClick={() => move(n - 1)}>Back</button>}
         <button onClick={() => move(n === path.length - 1 ? -1 : n + 1)}>
-          {n === path.length - 1 ? 'Done' : 'Next cue'}
+          {n === path.length - 1 ? 'End cues' : 'Next cue'}
         </button>
       </div>
     </div>

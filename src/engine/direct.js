@@ -1,4 +1,5 @@
-import { specs, nextPart, rigAction } from './rig.js'
+import { rackPlugs, contactAt, plug } from './devices.js'
+import { specs, nextPart, rigAction, equivalent } from './rig.js'
 import { fixtures, occupied, portList, roomAction, wireTest, reference } from './wiring.js'
 import {
   activeEnd,
@@ -27,7 +28,15 @@ import {
   donePlug,
 } from './mounts.js'
 
-export const travel = { push: 22, press: 15, swipe: 30, strip: 33, drive: 30, undo: 30, drop: 0 }
+export const travel = {
+  push: 22,
+  press: 15,
+  swipe: 30,
+  strip: 33,
+  drive: 30,
+  undo: 30,
+  drop: 0,
+}
 export const direction = {
   push: '↓ Push in',
   press: '↓ Press',
@@ -54,6 +63,8 @@ export function anchor(w, key) {
     if (specs[key]) return r.installed.includes(key) ? position(key) : bin(key)
   }
   if (w.room) {
+    if (type === 'lead' && Object.hasOwn(rackPlugs, id)) return rackPlugs[id]
+    if (type === 'jack' && w.nodes[id]?.powerState?.[i]) return contactAt(w.room, id, i)
     if (type === 'connected' && portList.includes(key.slice(10))) return socket(w.room, key.slice(10))
     if (type === 'cord' && ['loose', 'stock', 'custom'].includes(id))
       return id === 'loose' ? looseLead : benchLead(id)
@@ -73,7 +84,22 @@ export function anchor(w, key) {
 // A locked part must stay on its mount even while the pointer is moving.
 export function liftBlock(w, key) {
   const r = w.rig
-  if (!r) return ''
+  if (!r) {
+    const power = w.nodes[key]?.powerState
+    if (
+      w.room &&
+      power &&
+      (power.ac || power.serial || power.hdmi || power.monitorAC || w.nodes[key].on)
+    )
+      return 'Shut down and unplug the equipment first.'
+    if (
+      w.room &&
+      fixtures[key] &&
+      portList.some((p) => p.startsWith(key + ':') && (occupied(w.room, p) || w.room.partial?.a === p))
+    )
+      return 'Unplug the equipment before moving it.'
+    return ''
+  }
   if (key === 'ac' && r.live) return 'Do not unplug a running computer. Shut down first.'
   if (key === 'panel' && r.panel && r.screws.panel)
     return 'The side panel is still secured by thumbscrews.'
@@ -82,7 +108,7 @@ export function liftBlock(w, key) {
   if (!r.installed.includes(key)) return ''
   if (r.live || r.ac) return 'Electrical hazard · isolate AC before servicing.'
   if (r.panel) return 'Side panel blocks access to the chassis.'
-  if (key !== (r.down ? nextPart(r) : r.installed.at(-1)))
+  if (!equivalent(r.down ? nextPart(r) : r.installed.at(-1), key))
     return 'Stop · a cable or component is still attached. Pulling could damage the board.'
   if (r.screws[key]) return 'Remove all retaining screws before lifting the part.'
   if (key === 'cpu' && !r.socketOpen) return 'Lift the CPU retention arm before removing the processor.'
@@ -118,7 +144,17 @@ export function manipulate(w, p, fail) {
     return fail('Incomplete motion · ' + direction[site.motion] + '. Keep holding until the ring fills.')
   if (!Number.isInteger(angle) || angle % 360 !== 0)
     return fail('Incorrect orientation. Match the key or index mark before insertion.')
+  if (w.rig?.down && key === 'switch' && p.heldMs >= 4000)
+    return fail('Forced power-off blocked. Request an orderly OS shutdown with a short press.')
   if (w.rig) return manipulateRig(w, key, site, at, fail)
+  if (w.room && key.startsWith('lead:')) {
+    const [id, part] = site.name.split(':')
+    return plug(w, id, part, true, fail)
+  }
+  if (w.room && key.startsWith('jack:')) {
+    const [, id, part] = key.split(':')
+    return plug(w, id, part, false, fail)
+  }
   if (w.room) return manipulateRoom(w, key, site, at, p.via, fail)
   return manipulateWire(w, key, site, fail)
 }

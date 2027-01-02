@@ -1,0 +1,15 @@
+{
+  "name": "lan-crimping",
+  "load": 1804,
+  "version": "159.0.4402.78",
+  "ms": 3003,
+  "rendered": 180,
+  "fps": 59.94,
+  "calls": 131,
+  "triangles": 21779,
+  "pixels": [
+    1094,
+    707
+  ],
+  "renderer": "ANGLE (Intel, Intel(R) UHD Graphics 620 (0x00003EA0) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+}

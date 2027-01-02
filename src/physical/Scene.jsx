@@ -1,213 +1,295 @@
-import React, { useRef, useEffect, useMemo } from 'react'
+import React, { useRef, useEffect, useMemo, useState } from 'react'
 import * as T from 'three'
-import { Canvas, useThree } from '@react-three/fiber'
-import { OrbitControls } from '@react-three/drei'
-import { Cube, Part } from './Objects'
+import { Canvas, useThree, useFrame } from '@react-three/fiber'
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
+import { useGLTF } from '@react-three/drei'
+import { choices } from './Inspector'
+import { Cube, Part, Detail, modelURL } from './Objects'
 import { Rig, Cable, Room, Feedback } from './Equipment'
+import Camera from './Camera'
 import Hands from './Hands'
 const origin = [0, 0, 0]
-function Ground() {
+const profiles = {
+  Low: [0.85, 0, 0.32],
+  Medium: [1, 512, 0.46],
+  High: [1.35, 1024, 0.55],
+  Ultra: [2, 2048, 0.65],
+}
+function Ground({ lab }) {
+  const { level } = React.useContext(Detail)
+  const low = level === 'Low'
   const map = useMemo(() => {
-    const canvas = document.createElement('canvas')
-    canvas.width = canvas.height = 1024
-    const ctx = canvas.getContext('2d')
-    ctx.fillStyle = '#1d3443'
-    ctx.fillRect(0, 0, 1024, 1024)
-    for (let i = 0; i < 65; i++) {
-      ctx.fillStyle = i % 4 ? '#274050' : '#345366'
-      ctx.fillRect(0, i * 16, 1024, 1)
-      ctx.fillRect(i * 16, 0, 1, 1024)
-      ctx.fillStyle = '#9daeb9'
-      ctx.fillRect(i * 16, 2, 1, i % 4 ? 5 : 12)
-      ctx.fillRect(2, i * 16, i % 4 ? 5 : 12, 1)
+    const c = document.createElement('canvas')
+    c.width = 2048
+    c.height = 1200
+    const ctx = c.getContext('2d')
+    const grad = ctx.createLinearGradient(60, 0, 1800, 1020)
+    grad.addColorStop(0, '#546967')
+    grad.addColorStop(0.62, '#425958')
+    grad.addColorStop(1, '#374847')
+    ctx.fillStyle = grad
+    ctx.fillRect(0, 0, c.width, c.height)
+    const pixel = ctx.getImageData(0, 0, c.width, c.height)
+    let seed = 12345
+    for (let i = 0; i < pixel.data.length; i += 4) {
+      seed = (seed * 16807) % 2147483647
+      const grain = (seed / 2147483647) * 13 - 6
+      for (let j = 0; j < 3; j++) pixel.data[i + j] += grain
     }
-    const tex = new T.CanvasTexture(canvas)
-    tex.colorSpace = T.SRGBColorSpace
-    tex.anisotropy = 4
-    return tex
-  }, [])
+    ctx.putImageData(pixel, 0, 0)
+    ctx.strokeStyle = '#d7eae68c'
+    ctx.lineWidth = 2
+    ctx.strokeRect(26, 26, 1996, 1148)
+    for (let i = 0; i < 100; i++) {
+      const x = 26 + i * 21
+      ctx.fillStyle = i % 5 ? '#e5efe908' : '#e5efe923'
+      ctx.fillRect(x, 26, 1, 1148)
+      ctx.fillRect(26, x, 1996, 1)
+      ctx.fillStyle = '#f0f4ddae'
+      ctx.fillRect(x, 27, 2, i % 5 ? 6 : 16)
+      ctx.fillRect(27, x, i % 5 ? 6 : 16, 2)
+    }
+    const rig = ['teardown', 'hardware'].includes(lab)
+    function contact(x, z, w, h) {
+      ctx.save()
+      ctx.translate(1024 + x * 119, 600 + z * 119)
+      ctx.shadowBlur = 24
+      ctx.shadowOffsetY = 9
+      ctx.shadowOffsetX = 5
+      ctx.shadowColor = '#050a0eb3'
+      ctx.fillStyle = '#243330'
+      ctx.fillRect(-w * 58, -h * 58, w * 116, h * 116)
+      ctx.restore()
+    }
+    if (rig) {
+      contact(-1.2, 0, 8.22, 7.22)
+      contact(5.59, 0, 4.98, 8.19)
+    }
+    if (lab === 'cable') contact(6.49, 1.87, 2.55, 3.16)
+    if (lab === 'installation') {
+      for (const x of [-7.05, 7.05]) contact(x, 0, 2.49, 8.22)
+    }
+    ctx.fillStyle = '#f2f3dece'
+    ctx.font = 'bold 21px Consolas, monospace'
+    ctx.fillText(
+      'LABDESK    /    ' +
+        (rig
+          ? '01    ESD SAFE AREA'
+          : lab === 'installation'
+            ? '03    PATCH FIELD'
+            : '02    CABLE PREPARATION'),
+      72,
+      87,
+    )
+    ctx.fillStyle = '#f7c66a'
+    ctx.fillRect(70, 103, 97, 5)
+    ctx.fillStyle = '#d7eae6'
+    ctx.fillText('⏚    ESD', 68, 1131)
+    let source = c
+    if (low) {
+      source = document.createElement('canvas')
+      source.width = 1024
+      source.height = 600
+      source.getContext('2d').drawImage(c, 0, 0, 1024, 600)
+    }
+    const t = new T.CanvasTexture(source)
+    t.colorSpace = T.SRGBColorSpace
+    t.anisotropy = 4
+    return t
+  }, [lab, low])
   useEffect(() => () => map.dispose(), [map])
   return (
     <>
-      <Cube at={[0, -0.2, 0]} size={[40, 0.33, 40]} color="#263338" />
-      <mesh receiveShadow rotation-x={-Math.PI / 2}>
-        <planeGeometry args={[16.72, 9.68]} />
-        <meshStandardMaterial map={map} roughness={0.87} />
+      <Cube at={[0, -0.33, 0]} size={[42, 0.5, 35]} color="#918d85" />
+      <Cube at={[0, -0.045, 0]} size={[17.2, 0.09, 10.08]} color="#333a39" />
+      <mesh position-y={0.002} receiveShadow rotation-x={-Math.PI / 2}>
+        <planeGeometry args={[17.2, 10.08]} />
+        <meshStandardMaterial map={map} roughness={0.88} />
       </mesh>
-      <gridHelper args={[32, 64, '#3e525c', '#34444d']} position-y={-0.028} />
+      {[-1, 1].map((s) => (
+        <group key={s}>
+          <Cube at={[s * 10, -0.066, 0]} size={[0.018, 0.022, 14]} color="#736e68" />
+          <Cube at={[0, -0.06, 5.88 * s]} size={[24, 0.026, 0.018]} color="#807872" />
+        </group>
+      ))}
     </>
   )
 }
-const inspectedSize = {
-  driver: 5,
-  case: 9,
-  board: 6,
-  studs: 6,
-  panel: 9,
-  ram1: 3,
-  ram2: 3,
-  cpu: 1.28,
-  wrongCPU: 1.28,
-  ssd: 2.5,
-  hdd: 2.5,
-  gpu: 5.6,
-  psu: 3,
-  cooler: 2.7,
-  paste: 0.37,
-  atx: 1.7,
-  eps: 0.92,
-  pcie: 0.92,
-  sata: 0.69,
-  front: 0.94,
-  drive: 1.3,
-  nvme: 2.1,
-  fan: 2.24,
-}
-function Camera({ state, orbit }) {
-  const { camera, size, invalidate } = useThree()
-  const { view, inspect, w, selected, explode, nav } = state
+function Lighting({ state: s, level }) {
+  const { scene, gl, invalidate } = useThree(),
+    lamp = useRef()
+  const [, shadow, env] = profiles[level]
   useEffect(() => {
-    const ctrl = orbit.current
-    if (!ctrl) return
-    const ratio = inspect
-      ? (inspectedSize[selected] || 3.77) * 1.26
-      : nav === 'focus'
-        ? 5.8
-        : w.rig
-          ? explode
-            ? 18.75
-            : 17.7
-          : 17.7
-    const x = nav === 'focus' && !inspect ? state.focus[0] : 0,
-      z = nav === 'focus' && !inspect ? state.focus[2] : 0,
-      y = inspect
-        ? ({
-            case: 1.32,
-            DC01: 1.48,
-            PC01: 1.1,
-            LT01: 0.812,
-            cpu: 0.066,
-            wrongCPU: 0.066,
-            paste: 0.026,
-            studs: 0.073,
-            board: 0.21,
-            gpu: 0.8,
-            cooler: 0.62,
-            psu: 0.61,
-          }[selected] ?? 0.28)
-        : nav === 'focus'
-          ? state.focus[1]
-          : w.rig
-            ? explode
-              ? 3.71
-              : 1.26
-            : 0.83
-    const pos =
-      nav === 'top'
-        ? [0, 19, 0.01]
-        : nav === 'front'
-          ? [0, 5, 18]
-          : nav === 'side'
-            ? [17, 7, 4]
-            : inspect
-              ? [7, 12, 15]
-              : explode
-                ? [5, 7, 18]
-                : w.rig
-                  ? [1.12, 19, 6.6]
-                  : w.room
-                    ? [1.02, 19, 6.8]
-                    : [0, 19, 4.1]
-    ctrl.target.set(x, y, z)
-    camera.position.copy(ctrl.target).add(new T.Vector3(...pos))
-    camera.zoom = Math.min(size.width / ratio, size.height / (ratio * (inspect ? 1 : 0.655)))
-    ctrl.minZoom = camera.zoom * 0.48
-    ctrl.maxZoom = camera.zoom * 9
-    camera.updateProjectionMatrix()
-    ctrl.update()
+    const room = new RoomEnvironment(),
+      generator = new T.PMREMGenerator(gl)
+    const map = generator.fromScene(room, 0.05, 0.1, 100, { size: 128 })
+    scene.environment = map.texture
+    generator.dispose()
+    room.dispose()
     invalidate()
-  }, [size.width, size.height, view, inspect, inspect && selected, explode])
+    return () => {
+      scene.environment = null
+      map.dispose()
+    }
+  }, [scene, gl])
   useEffect(() => {
-    if (!state.zoom) return
-    camera.zoom = T.MathUtils.clamp(
-      camera.zoom * state.zoom.amount,
-      orbit.current.minZoom,
-      orbit.current.maxZoom,
-    )
-    camera.updateProjectionMatrix()
+    scene.environmentIntensity = env
+    gl.shadowMap.enabled = !!shadow
+    gl.shadowMap.type = T.PCFShadowMap
+    scene.traverse((o) => {
+      if (o.material) o.material.needsUpdate = true
+    })
     invalidate()
-  }, [state.zoom])
-  return null
-}
-function Content({ state }) {
-  const orbit = useRef(),
-    drag = useRef()
-  const { w, inspect, selected, quality } = state
+  }, [env, shadow])
+  useFrame(({ camera }) => {
+    if (lamp.current) lamp.current.position.copy(camera.position)
+  })
   return (
     <>
-      <color attach="background" args={['#172433']} />
-      <hemisphereLight args={['#eff6ff', '#8da8c9', 1.54]} />
+      <color attach="background" args={[s.inspect ? '#c7cdd0' : '#8c9291']} />
+      <hemisphereLight args={['#fffaf2', '#ccc8c5', 0.62]} />
       <directionalLight
-        position={[-4, 10, 6]}
-        intensity={2.42}
-        castShadow={quality !== 'Eco'}
-        shadow-mapSize={[1024, 1024]}
-        shadow-bias={-0.00045}
-        shadow-normalBias={0.014}
-        shadow-camera-left={-9}
-        shadow-camera-right={9}
+        key={shadow}
+        position={[-4, 12, 4]}
+        intensity={s.options.light}
+        castShadow={!!shadow}
+        shadow-mapSize={[shadow || 512, shadow || 512]}
+        shadow-bias={-0.00028}
+        shadow-normalBias={0.018}
+        shadow-radius={3}
+        shadow-camera-left={-10}
+        shadow-camera-right={10}
         shadow-camera-top={9}
         shadow-camera-bottom={-9}
       />
-      <directionalLight position={[7, 4, -6]} intensity={1.87} color="#b8dcff" />
-      <OrbitControls
-        ref={orbit}
-        makeDefault
-        enableDamping
-        dampingFactor={0.18}
-        maxPolarAngle={inspect ? Math.PI : 1.43}
-        mouseButtons={{
-          LEFT: state.pan ? T.MOUSE.PAN : T.MOUSE.ROTATE,
-          MIDDLE: T.MOUSE.PAN,
-          RIGHT: T.MOUSE.ROTATE,
-        }}
-      />
-      <Camera state={state} orbit={orbit} />
-      <Hands state={state} orbit={orbit} drag={drag} />
-      {inspect ? (
-        <Part key={selected} id={selected} at={origin} angle={state.rot[selected] || 0} />
-      ) : (
-        <>
-          <Ground />
-          {w.rig ? <Rig {...state} /> : w.room ? <Room {...state} /> : <Cable {...state} />}
-          <Feedback {...state} />
-        </>
+      <directionalLight position={[6, 4, -8]} intensity={0.88} color="#f6f9ff" />
+      {(s.options.lamp || s.inspect) && (
+        <directionalLight ref={lamp} intensity={s.options.lamp ? 2.2 : 1.15} color="#fff8ef" />
       )}
     </>
   )
 }
-export default function Scene({ state, lost }) {
-  const quality = state.quality
+function Ready({ ready }) {
+  const { gl, invalidate } = useThree()
+  useEffect(() => {
+    let frame = requestAnimationFrame(() => {
+      invalidate()
+      frame = requestAnimationFrame(() => {
+        gl.domElement.dataset.ready = 'true'
+        ready(true)
+      })
+    })
+    return () => {
+      cancelAnimationFrame(frame)
+      delete gl.domElement.dataset.ready
+    }
+  }, [gl])
+  return null
+}
+export function clearModels() {
+  for (const id of loaded) useGLTF.clear(modelURL(id))
+  loaded.clear()
+}
+const loaded = new Set()
+function Content({ state: s, ready }) {
+  const orbit = useRef(),
+    drag = useRef(),
+    sample = useRef({ time: 0, n: 0 })
+  const { w, inspect, selected, quality } = s
+  const capabilities = useThree((st) => st.gl.capabilities)
+  const [auto, adjust] = useState(() =>
+      capabilities.maxTextureSize < 4096
+        ? 'Low'
+        : capabilities.maxSamples < 4 || navigator.hardwareConcurrency <= 4
+          ? 'Medium'
+          : 'High',
+    ),
+    level = quality === 'Auto' ? auto : quality
+  const { setDpr, invalidate } = useThree()
+  useEffect(() => {
+    setDpr(Math.min(profiles[level][0], window.devicePixelRatio || 1))
+    invalidate()
+  }, [level])
+  useFrame((_, dt) => {
+    if (quality !== 'Auto') return
+    const a = sample.current
+    if (dt > 0.2) {
+      a.time = a.n = 0
+      return
+    }
+    a.time += dt
+    a.n++
+    if (a.time >= 1.5) {
+      if (a.n / a.time < 33 && auto !== 'Low') adjust(auto === 'High' ? 'Medium' : 'Low')
+      a.time = a.n = 0
+    }
+  })
+  const Lab = w.rig ? Rig : w.room ? Room : Cable
   return (
-    <Canvas
-      key={quality}
-      frameloop="demand"
-      shadows={quality !== 'Eco'}
-      orthographic
-      camera={{ position: [2, 16, 10], zoom: 50, near: 0.01, far: 140 }}
-      dpr={quality === 'Fine' ? [1, 2] : quality === 'Eco' ? 0.85 : [1, 1.33]}
-      gl={{ antialias: quality !== 'Eco', powerPreference: 'high-performance' }}
-      onCreated={({ gl }) => {
-        gl.domElement.addEventListener(
-          'webglcontextlost',
-          () => {
-            if (gl.domElement.isConnected) lost()
-          },
-          { once: true },
-        )
-      }}
-    >
-      <Content state={state} />
-    </Canvas>
+    <Detail.Provider value={{ level, reduced: s.options.reduced, labels: s.labels }}>
+      <Ready ready={ready} />
+      <Lighting state={s} level={level} />
+      <Camera state={s} orbit={orbit} />
+      <Hands state={s} orbit={orbit} drag={drag} />
+      {inspect ? (
+        <Part key={selected} id={selected} at={origin} angle={s.rot[selected] || 0} />
+      ) : (
+        <>
+          {s.nav !== 'bottom' && <Ground lab={w.lab} />}
+          <Lab {...s} />
+          <Feedback {...s} />
+        </>
+      )}
+    </Detail.Provider>
+  )
+}
+function ContextEvents({ lost }) {
+  const gl = useThree((s) => s.gl)
+  useEffect(() => {
+    const el = gl.domElement
+    const handle = () => {
+      if (el.isConnected) lost()
+    }
+    el.addEventListener('webglcontextlost', handle)
+    return () => el.removeEventListener('webglcontextlost', handle)
+  }, [gl, lost])
+  return null
+}
+export default function Scene({ state, lost }) {
+  const [ok, ready] = useState(false)
+  useMemo(() => {
+    const list = choices(state.w)
+    if (state.w.rig) list.push('screw')
+    if (state.w.room) list.push('Cat5e')
+    for (const id of list) {
+      loaded.add(id)
+      useGLTF.preload(modelURL(id), false, false)
+    }
+  }, [state.w.lab])
+  return (
+    <>
+      <Canvas
+        frameloop="demand"
+        shadows="percentage"
+        camera={{ position: [2, 16, 10], near: 0.01, far: 170 }}
+        dpr={1}
+        gl={{
+          antialias: true,
+          powerPreference: 'high-performance',
+          toneMapping: T.ACESFilmicToneMapping,
+          toneMappingExposure: 0.93,
+        }}
+      >
+        <ContextEvents lost={lost} />
+        <React.Suspense fallback={null}>
+          <Content state={state} ready={ready} />
+        </React.Suspense>
+      </Canvas>
+      {!ok && (
+        <div className="loading-models" role="status">
+          Preparing 3D equipment…
+        </div>
+      )}
+    </>
   )
 }

@@ -1,5 +1,7 @@
+import { linkUp } from './ios.js'
 import { standards } from './catalog.js'
-import { machine, probe, reachable, linked, validIP } from './network.js'
+import { machine } from './network.js'
+import { stageDevices, ipv4Ready, accessReady, proven, nextControl } from './devices.js'
 export const tools = {
   Cat5e: 'Cat5e UTP',
   Cat6: 'Cat6 UTP',
@@ -116,7 +118,128 @@ export const connected = (r, [a, b]) => {
   const c = occupied(r, a)
   return c && (c.a === b || c.b === b)
 }
-const passive = { 'PP:1': 'PP:2', 'PP:2': 'PP:1', 'WA:1': 'WA:2', 'WA:2': 'WA:1' }
+const passive = {
+  'PP:1': 'PP:2',
+  'PP:2': 'PP:1',
+  'WA:1': 'WA:2',
+  'WA:2': 'WA:1',
+}
+export function socket(r, port) {
+  const id = owner(port),
+    [x, z] = r.placed[id] || fixtures[id][1],
+    [, , n, , depth] = fixtures[id]
+  return [
+    x + (id === 'PC01' ? 1.012 : (Number(port.split(':')[1]) - (n + 1) / 2) * 0.57),
+    id === 'SW01' ? 0.325 : id === 'DC01' ? 0.3 : 0.22,
+    z + depth / 2 + 0.18,
+  ]
+}
+export function livePort(w, port) {
+  if (passive[port]) return false
+  const seen = new Set()
+  let cursor = port
+  while (cursor && !seen.has(cursor)) {
+    seen.add(cursor)
+    const c = occupied(w.room, cursor)
+    if (!c) return false
+    const peer = c.a === cursor ? c.b : c.a
+    if (!passive[peer]) return owner(port) !== owner(peer) && linkUp(w, owner(port), owner(peer))
+    cursor = passive[peer]
+  }
+  return false
+}
+// Route across the mat between the port boots. Edges grazing the expanded
+// equipment footprints are allowed, edges through their interiors are not.
+export function patchRoute(r, c, start = socket(r, c.a), end = socket(r, c.b)) {
+  const obstacles = Object.entries(r.placed).map(([id, [x, z]]) => {
+    const [, , , width, depth] = fixtures[id],
+      u = width / 2 + 0.145,
+      v = depth / 2 + 0.145
+    return [x - u, x + u, z - v, z + v]
+  })
+  const corners = obstacles.flatMap(([a, b, c, d]) => [
+    [a, c],
+    [a, d],
+    [b, c],
+    [b, d],
+  ])
+  function clear([x, z], [u, v]) {
+    return !obstacles.some(([l, h, t, b]) => {
+      let lo = 0,
+        hi = 1
+      for (const [p, d, min, max] of [
+        [x, u - x, l, h],
+        [z, v - z, t, b],
+      ]) {
+        if (Math.abs(d) < 1e-8) {
+          if (p <= min || p >= max) return false
+          continue
+        }
+        const a = (min - p) / d,
+          f = (max - p) / d
+        lo = Math.max(lo, Math.min(a, f))
+        hi = Math.min(hi, Math.max(a, f))
+      }
+      return lo + 1e-6 < hi
+    })
+  }
+  function path(a, b) {
+    if (clear(a, b)) return [a, b]
+    const nodes = [a, b, ...corners],
+      dist = nodes.map(() => Infinity),
+      prev = [],
+      done = new Set()
+    dist[0] = 0
+    for (;;) {
+      let i = -1
+      nodes.forEach((_, k) => {
+        if (!done.has(k) && dist[k] < (i < 0 ? Infinity : dist[i])) i = k
+      })
+      if (i < 0) return null
+      if (i === 1) break
+      done.add(i)
+      nodes.forEach(([x, z], k) => {
+        const len = dist[i] + Math.hypot(x - nodes[i][0], z - nodes[i][1])
+        if (len < dist[k] && clear(nodes[i], nodes[k])) {
+          dist[k] = len
+          prev[k] = i
+        }
+      })
+    }
+    const out = [b]
+    for (let i = 1; i !== 0; i = prev[i]) out.unshift(nodes[prev[i]])
+    return out
+  }
+  const a = [start[0], start[2] + 0.294],
+    b = [end[0], end[2] + 0.294]
+  const via = c.via === 'duct' ? [a, [a[0], 4.07], [b[0], 4.07], b] : [a, b]
+  const line = [a]
+  for (let i = 1; i < via.length; i++) {
+    const leg = path(via[i - 1], via[i])
+    if (!leg) return { points: [start, end], meters: Infinity }
+    line.push(...leg.slice(1))
+  }
+  const points = [start]
+  let meters = 0
+  const add = (p) => {
+    const v = points.at(-1),
+      d = Math.hypot(...p.map((x, i) => v[i] - x))
+    if (d > 0.001) {
+      points.push(p)
+      meters += d * 0.16
+    }
+  }
+  line.forEach(([x, z], i) => {
+    if (i) {
+      const [u, v] = line[i - 1]
+      for (const t of [0.08, 0.5, 0.92])
+        add([u + (x - u) * t, t === 0.5 ? 0.085 : 0.113, v + (z - v) * t])
+    }
+    add([x, i === 0 ? start[1] : i === line.length - 1 ? end[1] : 0.125, z])
+  })
+  add(end)
+  return { points, meters }
+}
 export function refreshLinks(w) {
   const r = w.room
   w.links = []
@@ -145,13 +268,12 @@ export function refreshLinks(w) {
   r.test = null
 }
 export function prepareRoom(w) {
-  w.nodes.LT01 = machine('LT01', 'Laptop', 101)
+  w.nodes.LT01 = machine('LT01', 'Laptop', 102)
   delete w.nodes.PC02
   w.links = []
   w.nodes.SW01.portMap = {}
-  w.nodes.PC01.ip = '0.0.0.0'
-  w.nodes.PC01.vlan = 20
   w.room = { placed: {}, cables: [], test: null }
+  stageDevices(w)
 }
 export function roomGoals(w) {
   const r = w.room,
@@ -167,17 +289,9 @@ export function roomGoals(w) {
       connected(r, pair),
       'Push the first plug from the left rack into a port. Drag the free plug into the other port.',
     ]),
-    [
-      'Configure PC01 IPv4',
-      r.configured && pc.ip === '192.168.50.100' && pc.gateway === '192.168.50.1',
-      'Assign 192.168.50.100 /24 to PC01. Gateway 192.168.50.1.',
-    ],
-    ['Join VLAN 1', r.configured && pc.vlan === 1, 'Set PC01 to the same VLAN as the access switch.'],
-    [
-      'Test all four paths',
-      r.test?.every((row) => row.ok) && reachable(w, pc, w.nodes.DC01),
-      'Test PC01 against the switch, server, router and laptop.',
-    ],
+    ['Configure PC01 IPv4', ipv4Ready(w), nextControl(w).text],
+    ['Join VLAN 1', accessReady(w), nextControl(w).text],
+    ['Test all four paths', proven(w), nextControl(w).text],
   ]
 }
 export function placeable(r, id, x, z) {
@@ -196,8 +310,17 @@ export function roomAction(w, p, fail) {
     { op, id, a, b } = p
   if (op === 'position' && Object.hasOwn(fixtures, id)) {
     const [x, z] = p.pos
+    if (ends(id).some((port) => occupied(r, port) || r.partial?.a === port))
+      return fail('Unplug the equipment before moving it.')
     if (!placeable(r, id, x, z))
       return fail('Collision · keep the device inside the bench and clear of other equipment.')
+    const next = { ...r, placed: { ...r.placed, [id]: [x, z] } }
+    if (
+      r.cables.some(
+        (c) => patchRoute(next, c).meters > (c.lead === 'custom' ? r.custom?.length || 2 : 3),
+      )
+    )
+      return fail('Equipment blocks an existing lead.')
     r.placed[id] = [x, z]
     return id + ' positioned.'
   }
@@ -221,6 +344,11 @@ export function roomAction(w, p, fail) {
         r.cables.some((c) => c.lead === 'custom'))
     )
       return fail('No verified custom lead available.')
+    const route = patchRoute(r, p)
+    if (!Number.isFinite(route.meters))
+      return fail('Blocked port. Leave room for the plug and strain relief.')
+    if (route.meters > (p.lead === 'custom' ? r.custom.length || 2 : 3))
+      return fail('Cable too short for this route. Check the distance and duct.')
     r.cables.push({
       a,
       b,
@@ -236,32 +364,6 @@ export function roomAction(w, p, fail) {
     r.cables = r.cables.filter((c) => c.a !== a && c.b !== a)
     refreshLinks(w)
     return 'Cable disconnected.'
-  }
-  if (op === 'configure' && w.nodes[id] && r.placed[id]) {
-    if (
-      !validIP(p.ip) ||
-      !validIP(p.gateway) ||
-      !Number.isInteger(p.vlan) ||
-      p.vlan < 1 ||
-      p.vlan > 4094
-    )
-      return fail('Invalid IPv4 or VLAN.')
-    const d = w.nodes[id]
-    if (Object.values(w.nodes).some((n) => n !== d && n.ip === p.ip))
-      return fail('Duplicate IPv4 address.')
-    Object.assign(d, { ip: p.ip, gateway: p.gateway, vlan: p.vlan, auto: false })
-    if (id === 'PC01') r.configured = true
-    r.test = null
-    return id + ' · IPv4 and VLAN applied.'
-  }
-  if (op === 'test') {
-    r.test = ['SW01', 'DC01', 'LT01', 'R01'].map((id) => ({
-      id,
-      ok: linked(w, w.nodes.PC01) && probe(w, w.nodes.PC01, w.nodes[id].ip).ok,
-    }))
-    if (r.test.some((t) => !t.ok))
-      return fail('Connectivity incomplete · inspect the patch paths, IP and VLAN.')
-    return 'PC01 · 4 of 4 destinations replied.'
   }
   return fail('Select a mounted device or connected port.')
 }

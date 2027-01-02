@@ -1,3 +1,4 @@
+import { mismatch } from './equipment.js'
 export const specs = {
   case: ['Mid-tower chassis', 'Steel · ATX', [-1.2, 0, 0]],
   panel: ['Side panel', 'Chassis rails', [-1.2, 2.68, 0]],
@@ -76,7 +77,10 @@ export function prepareRig(w) {
     installed: down ? [...fit] : [],
     tray: [],
     checked: [],
-    screws: { panel: 2, ...Object.fromEntries(fit.map((id) => [id, down ? specs[id][3] || 0 : 0])) },
+    screws: {
+      panel: 2,
+      ...Object.fromEntries(fit.map((id) => [id, down ? specs[id][3] || 0 : 0])),
+    },
     angle: { cpu: 90 },
     post: false,
     bios: false,
@@ -94,6 +98,8 @@ function inventory(w) {
     storageGB: (has('ssd') ? 512 : 0) + (has('hdd') ? 2000 : 0) + (has('nvme') ? 1000 : 0),
   }
   pc.on = r.live
+  pc.powerState ??= { phase: r.live ? 'running' : 'off' }
+  if (!r.live) pc.powerState = { phase: r.ac ? 'standby' : 'off' }
   pc.volume = pc.hardware.storageGB
   w.kit.post = r.post
 }
@@ -105,6 +111,16 @@ export const secured = (r, id) =>
   !(id === 'cpu' && r.socketOpen)
 export const nextPart = (r) =>
   r.down ? take.find((id) => r.installed.includes(id)) : fit.find((id) => !secured(r, id))
+// Only independent connectors within the current assembly stage can swap order.
+export function equivalent(first, id) {
+  return (
+    first === id ||
+    [
+      ['atx', 'eps', 'pcie', 'front'],
+      ['drive', 'sata'],
+    ].some((group) => group.includes(first) && group.includes(id))
+  )
+}
 export function rigGoals(w) {
   const r = w.rig,
     ready = fit.every((id) => secured(r, id))
@@ -115,7 +131,7 @@ export function rigGoals(w) {
   ]
   if (r.down)
     return [
-      ['Shut down PC01', !r.live, 'Hold the lit case switch and drag down to shut off PC01.'],
+      ['Shut down PC01', !r.live, 'Briefly press the case switch to request an orderly OS shutdown.'],
       ['Unplug the mains lead', !r.ac, 'Disconnect AC at the rear of the power supply.'],
       open,
       ...take.map((id) => [
@@ -167,8 +183,8 @@ export function rigGoals(w) {
     ],
     [
       'Check POST and BIOS',
-      r.bios,
-      'Check memory and storage in the firmware screen and set the boot drive.',
+      r.bios && r.post && r.live && w.nodes.PC01.on,
+      'Click the bench display above the chassis. During POST press F2, check RAM and storage, set NVMe SSD first and Save and Exit. Restart if the media check fails.',
     ],
   ]
 }
@@ -182,10 +198,13 @@ export function rigAction(w, p, fail) {
     return msg
   }
   if (op === 'shutdown' && r.down) {
+    if (!r.live) return fail('PC01 is already shut down.')
     r.live = false
-    return ok('PC01 shut down.')
+    r.shutdown = 'os'
+    return ok('OS shutdown complete. PC01 is off.')
   }
   if (op === 'ac') {
+    if (r.ac === !r.down) return fail('AC lead is already in that position.')
     if (r.live) return fail('Do not unplug a running computer. Shut down first.')
     if (!r.down && (!r.panel || r.screws.panel !== 2 || !r.checkedBuild))
       return fail('Secure the cover before connecting mains power.')
@@ -193,19 +212,20 @@ export function rigAction(w, p, fail) {
     return ok(r.ac ? 'AC lead connected.' : 'Mains lead disconnected.')
   }
   if (op === 'power' && !r.down) {
+    if (r.live) return fail('PC01 is already running.')
+    const conflict = fit.map((id) => mismatch(id, r.platform)).find(Boolean)
+    if (conflict) return fail(conflict)
     const missing = ['psu', 'atx', 'eps', 'pcie', 'drive', 'front'].find((k) => !secured(r, k))
     if (missing) return fail('Power check failed · ' + specs[missing][0] + ' missing.')
     if (!r.ac || !r.checkedBuild || !r.panel || first)
       return fail('No power. Check the cover, inspection and AC connection.')
-    r.live = r.post = true
-    return ok('POST complete · 16 GB dual-channel memory detected.')
-  }
-  if (op === 'bios' && !r.down) {
-    if (!r.post || !r.live) return fail('No POST signal from PC01.')
-    if (p.boot !== 'NVMe SSD') return fail('Boot device has no system image.')
-    r.bios = true
-    w.kit.boot = p.boot
-    return ok('BIOS settings saved. PC01 booted from M.2.')
+    r.live = true
+    r.post = false
+    inventory(w)
+    w.nodes.PC01.firmware ??= { boot: 'USB', secure: true, virtualization: false }
+    w.nodes.PC01.on = false
+    w.nodes.PC01.powerState = { phase: 'starting', due: Date.now() + 500 }
+    return 'Power on · click the bench display and press F2 during POST.'
   }
   if (op === 'check' && r.down) {
     if (!r.tray.includes(id)) return fail('Place the component in the tray before checking it.')
@@ -232,8 +252,9 @@ export function rigAction(w, p, fail) {
   if (op === 'open') {
     if (!r.panel || r.screws.panel) return fail('The side panel is still secured by thumbscrews.')
     r.opened = true
+    r.grounded = true
     r.panel = r.closed = false
-    return ok('Side panel stored on the bench.')
+    return ok('Panel parked · grounded ESD mat active.')
   }
   if (op === 'close' && !r.down) {
     if (!r.checkedBuild || first) return fail('Check the build before closing the cover.')
@@ -249,7 +270,7 @@ export function rigAction(w, p, fail) {
   if (!part) return fail('Select a component.')
   if (op === 'remove') {
     if (!r.installed.includes(id)) return fail('This component is not installed.')
-    if (id !== (r.down ? first : r.installed.at(-1)))
+    if (!equivalent(r.down ? first : r.installed.at(-1), id))
       return fail('Stop · a cable or component is still attached. Pulling could damage the board.')
     if (r.screws[id]) return fail('Remove all retaining screws before lifting the part.')
     r.installed.splice(r.installed.indexOf(id), 1)
@@ -258,6 +279,8 @@ export function rigAction(w, p, fail) {
     return ok(part[0] + ' removed.')
   }
   if (op === 'seat' && !r.down) {
+    const conflict = mismatch(id, r.platform)
+    if (conflict) return fail(conflict)
     if (['wrongCPU', 'ddr4'].includes(id))
       return fail('Incompatible ' + part[0] + '. This board requires LGA 1700 and DDR5.')
     if (p.slot !== id)
@@ -267,7 +290,7 @@ export function rigAction(w, p, fail) {
           : 'Connector mismatch · ' + part[0] + ' cannot seat here.',
       )
     if (r.installed.includes(id)) return fail('Slot already occupied.')
-    if (id !== first)
+    if (!equivalent(first, id))
       return fail(
         first === 'studs'
           ? 'Missing standoffs · the board could short against the chassis.'

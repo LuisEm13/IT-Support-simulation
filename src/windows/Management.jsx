@@ -352,6 +352,10 @@ function Directory() {
       : w.users.filter((u) => page === 'Domain Users' || u.ou === page)
   const obj = objects[i],
     user = !groups && !computers && obj
+  const inspectUser = (index) => {
+    if (!groups && !computers && objects[index])
+      dispatch('review', { page: 'Directory', user: objects[index].name })
+  }
   const create = [
     ['New user', () => ask('New user'), UserPlus],
     ['New group', () => ask('New group'), Users],
@@ -361,7 +365,14 @@ function Directory() {
     const item = objects[n]
     return item
       ? [
-          ['Properties', () => ask('Properties'), Info],
+          [
+            'Properties',
+            () => {
+              inspectUser(n)
+              ask('Properties')
+            },
+            Info,
+          ],
           ...(!groups && !computers
             ? [
                 ['Move', () => ask('Move')],
@@ -442,7 +453,10 @@ function Directory() {
             o.locked ? 'Locked' : o.disabled ? 'Disabled' : 'Enabled',
           ])}
           selected={i}
-          select={select}
+          select={(index) => {
+            select(index)
+            inspectUser(index)
+          }}
           activate={() => ask('Properties')}
           context={(at, n) => show({ at, items: controls(n) })}
         />

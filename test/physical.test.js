@@ -1,3 +1,4 @@
+import { operator } from './device-fixture.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { act, createWorld } from '../src/engine/world.js'
@@ -91,8 +92,15 @@ test('assembly guide goes through every physical contact, POST and BIOS', () => 
   assert.equal(w.nodes.PC01.hardware.ramGB, 16)
   assert.ok(w.nodes.PC01.hardware.gpu)
   assert.equal(w.nodes.PC01.hardware.storageGB, 3512)
+  const op = operator({ w })
+  op.panel('PC01', 'display')
+  w.nodes.PC01.powerState.due = 1
+  op.panel('PC01', 'tick')
   assert.equal(w.kit.post, true)
-  work('bios', { boot: 'NVMe SSD' })
+  op.panel('PC01', 'key', { key: 'F2' })
+  op.panel('PC01', 'exit', { settings: { boot: 'NVMe SSD' } })
+  assert.equal(grade(w).passed, false)
+  op.settle()
   assert.equal(grade(w).score, 100)
   assert.ok(grade(w).passed)
 })
@@ -163,10 +171,16 @@ test('patching requires two plugs. Pulling either breaks connectivity and leaves
   }
   assert.equal(w.room.cables.length, 6)
   assert.equal(w.room.cables[0].lead, 'custom')
+  assert.equal(linked(w, PC01), false)
+  const op = operator({ w })
+  op.power()
+  op.open()
+  op.configure()
   assert.ok(linked(w, PC01) && !reachable(w, PC01, DC01))
-  work('configure', { id: 'PC01', vlan: 1, ip: '192.168.50.100', gateway: '192.168.50.1' })
+  op.serial()
+  op.open()
   assert.match(command(w, PC01, 'ping DC01'), /Reply/)
-  work('test')
+  op.verify()
   assert.equal(grade(w).passed, true)
   drag('connected:PP:2', 'out')
   assert.equal(linked(w, PC01), false)

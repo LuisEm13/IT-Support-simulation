@@ -375,3 +375,172 @@
     width: 13px;
   }
 }
+.workshop-drawer,
+.spread-control,
+.hover-tip,
+.bench3d .free-mode {
+  position: absolute;
+  z-index: 9;
+  border-radius: 10px;
+  background: #101e2ff5;
+  color: #f2f6fa;
+  padding: 12px;
+  box-shadow: 0 6px 22px #0914223d;
+}
+.workshop-drawer {
+  display: grid;
+  gap: 9px;
+  right: 14px;
+  top: 66px;
+  max-width: 94%;
+  width: 315px;
+  max-height: calc(100% - 76px);
+  overflow: auto;
+}
+.workshop-drawer :is(label, header, div),
+.spread-control,
+.spread-control label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.workshop-drawer .drawer-title,
+.workshop-drawer label:has(select, input[type='range']) {
+  justify-content: space-between;
+}
+.workshop-drawer button,
+.workshop-drawer select {
+  font-size: 12px;
+  padding: 4px 7px;
+}
+.workshop-drawer label input,
+.spread-control label input {
+  min-height: 18px;
+  padding: 0;
+  accent-color: #4bd8b2;
+}
+.workshop-drawer summary {
+  cursor: pointer;
+}
+.spread-control {
+  bottom: 10px;
+  right: 12px;
+  padding: 6px 10px;
+}
+.bench3d .free-mode {
+  bottom: 10px;
+  left: 10px;
+  color: #ffdfac;
+  border: 1px solid #ffdfac;
+  padding: 6px 12px;
+}
+.bench3d .free-mode:hover {
+  background: #2a3d53;
+}
+.hover-tip {
+  pointer-events: none;
+  font-size: 12px;
+  padding: 7px 11px;
+  max-width: 180px;
+  z-index: 7;
+}
+.inspection-details {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  padding: 9px 16px;
+  overflow: auto;
+}
+.inspection-details > div,
+.component-picker {
+  display: grid;
+  gap: 3px;
+  min-width: 142px;
+  font-size: 12px;
+}
+.inspection-details select {
+  font-size: 12px;
+}
+.inspection-details span {
+  color: #415365;
+}
+.bench3d .camstrip {
+  width: max-content;
+  scrollbar-width: thin;
+}
+@media (max-width: 730px) {
+  .inspection-details {
+    gap: 12px;
+  }
+  .inspection-details > div {
+    min-width: 120px;
+  }
+  .bench3d .inspectbar {
+    font-size: 11px;
+    bottom: 6px;
+    padding-left: 7px;
+  }
+}
+.loading-models {
+  position: absolute;
+  inset: 0;
+  background: #25313a;
+  color: #f8f7f4;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  z-index: 12;
+}
+.station .bench3d .workshop-drawer label,
+.station .bench3d .spread-control label {
+  color: #f4f7fa;
+  font-size: 13px;
+}
+.bench3d .workshop-drawer input[type='checkbox'],
+.bench3d .spread-control input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  appearance: auto;
+}
+.bench3d .workshop-drawer input[type='range'],
+.bench3d .spread-control input[type='range'] {
+  width: 136px;
+}
+.bench3d :focus-visible {
+  outline: 2px solid #1599fc;
+  outline-offset: 1px;
+}
+.bench3d:fullscreen {
+  height: 100dvh;
+  width: 100dvw;
+}
+.bench3d:fullscreen .viewport3 {
+  min-height: 0;
+}
+@media (max-width: 730px) {
+  .bench3d .camstrip {
+    max-width: calc(100% - 16px);
+    flex-wrap: wrap;
+    justify-content: center;
+    top: 6px;
+    gap: 0px;
+  }
+  .bench3d .camstrip button,
+  .bench3d .camstrip select {
+    font-size: 11px;
+    min-height: 29px;
+    height: 29px;
+    padding: 3px 5px;
+  }
+  .workshop-drawer {
+    top: 84px;
+    max-height: calc(100% - 100px);
+  }
+  .spread-control {
+    bottom: 45px;
+  }
+  .bench3d .wirelegend {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}

@@ -28,10 +28,10 @@ Choose **Exit lab** and open **Virtual Lab** in the sidebar. Select Guided or Pr
 
 - In **Rack view**, drag a blue patch plug down to unplug it. Check `ipconfig` on the affected PC for a disconnected adapter. Drag the plug back up and try `ping 192.168.50.1`. Inspect the UPS and storage before troubleshooting multiple simultaneous failures. The rack uses an interactive front view.
 - In **Topology**, drag between two device sockets to connect a cable. Repeat the gesture to disconnect it. Check switch port and VLAN settings in the CLI.
-- On **DC01**, use the Server Manager wizard to install DHCP on a new server. Configure and activate the scope in DHCP, then open **Services** or run `Get-Service DHCPServer` in PowerShell. Try `ipconfig /renew` on a client with automatic addressing while the service is stopped, then start it and retry.
+- On **DC01**, use the Server Manager wizard to install DHCP on a new server. Configure and activate the scope in DHCP, then refresh DHCP status in **Services** or run `Get-Service DHCPServer` in PowerShell. Try `ipconfig /renew` on a client with automatic addressing while the service is stopped, then start it and retry.
 - A successful assembly POST updates the hardware inventory of **PC01**. Completing OS setup replaces that simulated computer's installation. Deploying a new server replaces the simulated **DC01** configuration and resets domain services. Use a separate training mode if you want to keep the other office intact.
 
-Returning to an unfinished lab restores saved settings, the selected machine, open applications and supported console pages. Apply changes before leaving. Unsaved form entries and window positions can reset.
+Returning to an unfinished lab restores saved settings, the selected machine, open applications and supported console pages. Apply changes before leaving. Saved window positions are constrained to the available workspace. Unsaved form entries and sensitive command inputs can reset.
 
 ## Try the workstation
 
@@ -53,10 +53,10 @@ Hold the left mouse button on an object in the scene. Drag it to its contact and
 
 | Lab | Working at the bench |
 | --- | --- |
-| Hardware Assembly | Drag the blue screwdriver to a screw head. Slide left to loosen or right to tighten, then release. Move the cover to the rack below the PC. Place all six standoffs and the board. Lift the amber lever and match the CPU index. Push down to seat parts and power connectors. Close the CPU lever before applying paste. Move the lens over the completed PC, secure the cover, attach AC and press the switch by dragging down. Check POST and BIOS. |
-| PC Disassembly | Press the switch, pull the AC plug left and remove the cover. Unplug each lead by carrying its connector to the tray on the right. Undo fasteners, release the PCIe catch and pull the two clips on each DIMM away from the slot. Lift parts to the tray. Wipe the CPU with the cleaning pad and use the lens to check every recovered part. |
+| Hardware Assembly | Drag the blue screwdriver to a screw head. Slide left to loosen or right to tighten, then release. Move the cover to the rack below the PC. Place all six standoffs and the board. Lift the amber lever and match the CPU index. Push down to seat parts and power connectors. Close the CPU lever before applying paste. Move the lens over the completed PC, secure the cover, attach AC and press the switch by dragging down. Click the bench monitor during POST, press F2, check the detected parts, select NVMe SSD first and choose **Save and Exit**. Verify startup. |
+| PC Disassembly | Shut down from the bench monitor’s Start menu or briefly press the chassis switch. After shutdown, pull the AC plug left and remove the cover. Unplug each lead by carrying its connector to the tray on the right. Undo fasteners, release the PCIe catch and pull the two clips on each DIMM away from the slot. Lift parts to the tray. Wipe the CPU with the cleaning pad and use the lens to check every recovered part. |
 | LAN Crimping | Pull UTP to the 2 m stop. Use the cutter, then pull the stripper up the jacket. Separate four pairs and drag eight wires to numbered channels. Swap two by dragging one seated wire onto another. Trim the wires, push the RJ45 housing over them and squeeze the crimper. Drag the spare end to the cradle and repeat. Move the tester to the pad and insert both plugs for a continuity reading. |
-| Network Installation | Drag devices from the right shelf to the bench. Take a plug from the left rack and push it into a port. Grab the free end and push it into the second port. Pull a seated plug outward to break a link. Remove the other plug to return the lead. Select PC01 to configure its IP and VLAN, then test connectivity. A verified lead from LAN Crimping appears on the same browser profile's rack. |
+| Network Installation | Drag devices from the right shelf to the bench. Take a plug from the left rack and push it into a port. Grab the free end and push it into the second port. Pull a seated plug outward to break a link. Remove the other plug to return the lead. Connect AC and HDMI, operate the device controls, then configure PC01 in Windows and the access VLAN through SW01. Follow the [device guide and verification checklist](docs/devices/README.md) to test and document the installation. A verified lead from LAN Crimping appears on the same browser profile's rack. |
 
 Orbit with a right drag or a swipe over empty space. Use the wheel when empty-handed, pinch or use the zoom controls for magnification. Use the pan control or middle drag to pan. **Inspect view** isolates a part for viewing from all sides. Return to the bench to work with it.
 
@@ -71,16 +71,17 @@ Orbit with a right drag or a swipe over empty space. Use the wheel when empty-ha
 
 The browser simulation uses constrained motion, connector positions, fastener and retention states, and collision checks. Dimensions, cable paths and insertion forces are simplified. A screw turn uses a sideways stroke or wheel movement with the tool engaged. The patch panel and wall outlet act as passive two-port connections.
 
-The renderer loads local GLB files as needed. Use **Eco** for lower resolution and no dynamic shadows, **Standard** for normal use or **Fine** for higher pixel density. A WebGL 2 context is required for physical work. If rendering is unavailable, the lab pauses hardware actions until the view is restored. The original models in `public/models` can be rebuilt with `npm run models` on Node 24.
+The renderer loads local GLB files as needed. Choose **Auto** or set **Low**, **Medium**, **High** or **Ultra** in Render quality. A WebGL 2 context is required for physical work. If rendering is unavailable, the lab pauses hardware actions until the view is restored. The original models in `public/models` can be rebuilt with `npm run models` on Node 24.
 
 ## Verify the local simulator
 
 Run these commands from the project directory. Each browser suite starts a preview server for the latest build and uses Edge on Windows or Playwright Chromium on other platforms. These commands skip the database migration tests.
 
 ```sh
-node --test test/labs.test.js test/workstation.test.js test/physical.test.js test/office.test.js
+node --test test/labs.test.js test/workstation.test.js test/physical.test.js test/office.test.js test/devices.test.js test/bench.test.js
 npm run build
 npm run test:ui
 npm run test:office
+npm run test:workbench
 npm run test:3d
 ```

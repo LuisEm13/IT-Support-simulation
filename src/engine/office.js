@@ -1,3 +1,4 @@
+import { stageDevices, signature } from './devices.js'
 import { createWorld } from './world.js'
 import { invalidateVerification } from './desk.js'
 import { rememberPorts } from './ios.js'
@@ -25,9 +26,26 @@ const directory = [
   'backup',
   'stopped',
 ]
-const common = [...directory, 'min', 'limit', 'least', 'links', 'plant', 'rack', 'provisioned']
+const common = [
+  ...directory,
+  'min',
+  'limit',
+  'least',
+  'links',
+  'plant',
+  'rack',
+  'provisioned',
+  'printer',
+]
 const personal = new Set([
+  'powerState',
+  'elevated',
   'running',
+  'adminSession',
+  'installer',
+  'browserTabs',
+  'bookmarks',
+  'ssid',
   'openCounts',
   'terminal',
   'ios',
@@ -82,6 +100,34 @@ function inherit(w, site) {
 }
 // Introduce the work order's fault only on a new attempt. Merely resuming
 // a session must never re-seed an error or replace the learner's desktop.
+function stageTopology(w) {
+  const s = w.nodes.SW01
+  w.nodes.PC02.vlan = 1
+  const n = s.portMap.PC02
+  s.ports = { ...s.ports, [n]: { mode: 'access', vlan: 20, on: true } }
+  s.vlans = { 1: 'default', ...s.vlans, 20: 'staging' }
+  // Preserve saved NVRAM, including custom interface and VLAN settings.
+}
+// Upgrade only unsubmitted attempts that predate per-device power and port-level faults.
+export function restoreDevices(data) {
+  for (const session of Object.values(data.sessions || {})) {
+    const w = session.w
+    if (session.result || !w || !w.nodes?.PC01) continue
+    const { PC01: pc, PC02: other, SW01: sw } = w.nodes
+    if (w.lab === 'topology' && other?.vlan === 20 && sw?.portMap?.PC02 && w.version === 2)
+      stageTopology(w)
+    if (w.room && !pc.powerState) stageDevices(w, true)
+    if (w.rig && !pc.powerState)
+      pc.powerState = {
+        phase: w.rig.live ? (w.rig.down || w.rig.bios ? 'running' : 'boot failed') : 'off',
+      }
+    if (w.lab === 'os' && w.install?.step === 1 && !pc.powerState) {
+      pc.powerState = { ac: true, phase: 'standby' }
+      pc.on = false
+    }
+  }
+  return data
+}
 export function startWorld(data, lab, mode, ticket = 'dns', restart = false) {
   const w = createWorld(lab, ticket, true)
   if (lab === 'desk')
@@ -90,22 +136,19 @@ export function startWorld(data, lab, mode, ticket = 'dns', restart = false) {
         ? Date.parse(data.inbox?.[ticket]?.created_at) || data.created || Date.now()
         : Date.now()
   w.version = 2
-  if (mode === 'Assessment' || w.cable.physical || w.rig) return w
+  if (lab === 'ad' || lab === 'server') {
+    const dc = w.nodes.DC01
+    dc.on = false
+    dc.powerState = { phase: 'standby', ac: true, media: true }
+    dc.firmware = { boot: 'USB', secure: true, virtualization: false }
+  }
+  if (lab === 'topology' && mode === 'Assessment') stageTopology(w)
+  if (mode === 'Assessment' || w.cable.physical || w.rig || w.room) return w
   const site = office(data, mode).w,
     initial = copy(w)
   inherit(w, site)
   const pc = w.nodes.PC01
-  if (lab === 'installation') {
-    // This is a new patch field. It takes over the office uplinks on the first patch.
-    w.nodes.LT01 = initial.nodes.LT01
-    w.nodes.LT01.ip = '192.168.50.102'
-    w.nodes.LT01.mac = '02-50-AB-10-00-66'
-    w.nodes.SW01.portMap = {}
-    w.links = []
-    delete w.plant
-    pc.ip = '0.0.0.0'
-    pc.vlan = 20
-  } else if (lab === 'os') {
+  if (lab === 'os') {
     w.nodes.PC01 = {
       ...initial.nodes.PC01,
       hardware: pc.hardware,
@@ -119,6 +162,7 @@ export function startWorld(data, lab, mode, ticket = 'dns', restart = false) {
       prefix: pc.prefix,
     }
   } else if (lab === 'ad' || lab === 'server') {
+    if (site.provisioned && !restart) delete w.nodes.DC01.powerState
     if (!site.provisioned || restart) {
       updateRecord(w, initial, directory)
       w.nodes.DC01 = initial.nodes.DC01
@@ -135,7 +179,7 @@ export function startWorld(data, lab, mode, ticket = 'dns', restart = false) {
   } else if (lab === 'network') pc.dns = '192.168.50.99'
   else if (lab === 'topology') {
     if (w.links.some((e) => e.includes('PC01') && e.includes('SW01'))) changePatch(w, 'PC01', 'SW01')
-    w.nodes.PC02.vlan = 20
+    stageTopology(w)
   } else if (lab === 'security') {
     Object.assign(pc, { firewall: false, infected: true, quarantine: false, backup: null })
     pc.events = [...(initial.nodes.PC01.events || []), ...(pc.events || [])]
@@ -200,12 +244,21 @@ export function commitWorld(data, source, w, type, p = {}) {
     return
   }
   if (type === 'install' && !w.nodes.PC01.os) return
+  if (
+    ((w.lab === 'os' && !w.nodes.PC01.os) || (['server', 'ad'].includes(w.lab) && !w.nodes.DC01.os)) &&
+    type === 'device'
+  )
+    return
   if (type === 'inspect' || type === 'running' || type === 'use' || type === 'view') return
   const deploy = type === 'serverInstall' && w.nodes.DC01.os && !before.nodes.DC01.os
   const installed = type === 'install' && w.nodes.PC01.os && !before.nodes.PC01.os
   if (deploy) w.provisioned = true
   const wiring = w.room && JSON.stringify(w.room.cables) !== JSON.stringify(before.room?.cables)
-  if (w.room && (wiring || w.plant)) w.plant = copy(w.room)
+  if (w.room && (wiring || w.plant)) {
+    // Share physical wiring only. Test evidence belongs to the individual attempt.
+    const { placed, cables, partial } = w.room
+    w.plant = copy({ placed, cables, partial })
+  }
   const globalFields = common.filter(
     (k) => changed(w[k], before[k]) || (deploy && directory.includes(k)) || (wiring && k === 'links'),
   )
@@ -221,14 +274,14 @@ export function commitWorld(data, source, w, type, p = {}) {
           ['domain', 'login', 'policy', 'opened', 'dns', 'ip', 'prefix', 'gateway'].includes(k)) ||
         (wiring && ((id === 'SW01' && k === 'portMap') || id === 'LT01')) ||
         (w.room &&
-          type === 'shop' &&
-          p.op === 'configure' &&
-          p.id === id &&
-          ['ip', 'gateway', 'auto', 'prefix', 'vlan'].includes(k)),
+          type === 'network' &&
+          w.device === id &&
+          ['ip', 'gateway', 'auto', 'prefix', 'dns', 'vlan'].includes(k)),
     )
     if (keys.length) deltas.push({ id, d, keys, replace })
   }
   for (const { w: dest } of others) {
+    const networkBefore = dest.room && signature(dest)
     const extraLinks =
       wiring && !dest.room
         ? dest.links.filter((edge) =>
@@ -241,13 +294,15 @@ export function commitWorld(data, source, w, type, p = {}) {
       w,
       globalFields.filter((k) => !staging || !['plant', 'links'].includes(k)),
     )
-    if (dest.room && w.plant && globalFields.includes('plant') && !staging) dest.room = copy(w.plant)
+    if (dest.room && w.plant && globalFields.includes('plant') && !staging)
+      updateRecord(dest.room, w.plant, ['placed', 'cables', 'partial'])
     for (const { id, d, keys, replace } of deltas) {
       if (dest.lab === 'os' && id === 'PC01' && !dest.nodes.PC01.os && !installed) {
         if (d.hardware) dest.nodes.PC01.hardware = copy(d.hardware)
         continue
       }
       if (!deploy && id === 'DC01' && !dest.nodes.DC01.os) continue
+      if (deploy && id === 'DC01') delete dest.nodes.DC01.powerState
       if (!dest.nodes[id] || replace) {
         const previous = dest.nodes[id]
         dest.nodes[id] = machine(id, d.kind, 1)
@@ -255,10 +310,14 @@ export function commitWorld(data, source, w, type, p = {}) {
           for (const field of ['running', 'history', 'openCounts'])
             if (previous[field]) dest.nodes[id][field] = previous[field]
       }
+      if (!dest.room && keys.includes('on') && dest.nodes[id].powerState && dest.nodes[id].os)
+        delete dest.nodes[id].powerState
       updateRecord(
         dest.nodes[id],
         d,
-        keys.filter((k) => !staging || k !== 'portMap'),
+        keys.filter(
+          (k) => (!dest.room || !['on', 'login', 'opened'].includes(k)) && (!staging || k !== 'portMap'),
+        ),
       )
     }
     if (wiring && !dest.room) {
@@ -274,14 +333,10 @@ export function commitWorld(data, source, w, type, p = {}) {
         dest.links.push(['PC02', 'SW01'])
       for (const d of Object.values(dest.nodes)) rememberPorts(dest, d)
     }
-    if (
-      dest.room &&
-      (globalFields.includes('links') ||
-        deltas.some(({ keys }) =>
-          keys.some((k) => ['ip', 'vlan', 'prefix', 'adapter', 'on', 'ports'].includes(k)),
-        ))
-    )
+    if (dest.room && (signature(dest) !== networkBefore || globalFields.includes('plant'))) {
       dest.room.test = null
+      dest.room.proof = {}
+    }
     invalidateVerification(dest)
   }
 }

@@ -175,12 +175,25 @@ function App() {
       count = w.errors.length
     const message = act(w, type, payload)
     if (message && !['running', 'ios'].includes(type)) say(message)
-    else if (['use', 'inspect', 'command', 'ios', 'shop'].includes(type)) say('')
+    else if (
+      ['use', 'inspect', 'command', 'ios', 'shop', 'view', 'printer'].includes(type) ||
+      (type === 'device' && payload.op !== 'tick')
+    )
+      say('')
     if (w.errors.length !== count) w.logs.unshift('⚠ ' + message)
     update((next) => {
       const current = currentSession(next, active)
       commitWorld(next, current, w, type, payload)
-      track(current, type, payload, w, w.errors.length !== count)
+      if (type !== 'device' || payload.op !== 'tick')
+        track(current, type, payload, w, w.errors.length !== count)
+      if (
+        type === 'device' &&
+        current.panels &&
+        ['shutting down', 'restarting', 'off', 'standby'].includes(
+          w.nodes[payload.id]?.powerState?.phase,
+        )
+      )
+        delete current.panels[payload.id]
       if (type === 'power' || type === 'running' || type === 'inspect') {
         const panels = current.panels?.[w.device]
         if (panels) {

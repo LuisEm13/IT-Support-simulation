@@ -1,0 +1,4158 @@
+{
+  "case": {
+    "id": "case",
+    "name": "Mid-tower chassis",
+    "category": "Computer hardware",
+    "mm": [
+      465,
+      212,
+      440
+    ],
+    "purpose": "Protect and support the system",
+    "symptom": "Poor airflow or a pinched cable",
+    "interfaceName": "ATX · 305 mm card clearance",
+    "mount": "Steel · ATX",
+    "path": "models/case.glb",
+    "bytes": 140276,
+    "triangles": 3848,
+    "materials": [
+      "powder",
+      "polymer",
+      "alloy",
+      "rubber"
+    ],
+    "center": [
+      -0.006000041961669922,
+      1.363000035881996,
+      0
+    ],
+    "fit": [
+      8.241999626159668,
+      2.7260000693798068,
+      7.21999979019165
+    ],
+    "collision": "local AABB + mounts.js grips",
+    "connections": [
+      {
+        "port": "Steel · ATX",
+        "at": [
+          -1.2,
+          0,
+          0
+        ]
+      }
+    ],
+    "fasteners": [],
+    "grip": [
+      -1.2,
+      0,
+      0
+    ],
+    "animations": [],
+    "procedure": {
+      "installAfter": [],
+      "removeAfter": [],
+      "rules": "rig.js / direct.js"
+    },
+    "lod": "shared indexed mesh, optional print and shadow passes",
+    "bounds": {
+      "min": [
+        -4.126999855041504,
+        1.19209286886246e-9,
+        -3.609999895095825
+      ],
+      "max": [
+        4.114999771118164,
+        2.7260000705718994,
+        3.609999895095825
+      ]
+    },
+    "interactionZone": "tray grip and keyed mount",
+    "animatedBy": "held transform",
+    "materialProperties": {
+      "powder": {
+        "roughness": 0.46,
+        "metalness": 0.35,
+        "opacity": 1
+      },
+      "polymer": {
+        "roughness": 0.53,
+        "metalness": 0.025,
+        "opacity": 1
+      },
+      "alloy": {
+        "roughness": 0.34,
+        "metalness": 0.74,
+        "opacity": 1
+      },
+      "rubber": {
+        "roughness": 0.84,
+        "metalness": 0.02,
+        "opacity": 1
+      }
+    }
+  },
+  "panel": {
+    "id": "panel",
+    "name": "Side panel",
+    "category": "Computer hardware",
+    "mm": [
+      460,
+      4,
+      430
+    ],
+    "purpose": "Shield the internals",
+    "symptom": "Loose rails can rattle",
+    "interfaceName": "Two captive locations · side rails",
+    "mount": "Chassis rails",
+    "path": "models/panel.glb",
+    "bytes": 59768,
+    "triangles": 1164,
+    "materials": [
+      "glass",
+      "polymer",
+      "powder",
+      "alloy",
+      "rubber"
+    ],
+    "center": [
+      0,
+      0.09000000342726708,
+      0
+    ],
+    "fit": [
+      8.138999938964844,
+      0.1800000074505806,
+      7.136000156402588
+    ],
+    "collision": "local AABB + mounts.js grips",
+    "connections": [
+      {
+        "port": "Chassis rails",
+        "at": [
+          -1.2,
+          2.68,
+          0
+        ]
+      }
+    ],
+    "fasteners": [
+      [
+        -5,
+        2.81,
+        -3.12
+      ],
+      [
+        -5,
+        2.81,
+        3.12
+      ]
+    ],
+    "grip": [
+      -1.2,
+      2.68,
+      0
+    ],
+    "animations": [],
+    "procedure": {
+      "installAfter": [],
+      "removeAfter": [],
+      "rules": "rig.js / direct.js"
+    },
+    "lod": "shared indexed mesh, optional print and shadow passes",
+    "bounds": {
+      "min": [
+        -4.069499969482422,
+        -2.98023217215615e-10,
+        -3.568000078201294
+      ],
+      "max": [
+        4.069499969482422,
+        0.18000000715255737,
+        3.568000078201294
+      ]
+    },
+    "interactionZone": "tray grip and keyed mount",
+    "animatedBy": "slide on rails",
+    "materialProperties": {
+      "glass": {
+        "roughness": 0.18,
+        "metalness": 0.04,
+        "opacity": 0.21
+      },
+      "polymer": {
+        "roughness": 0.53,
+        "metalness": 0.025,
+        "opacity": 1
+      },
+      "powder": {
+        "roughness": 0.46,
+        "metalness": 0.35,
+        "opacity": 1
+      },
+      "alloy": {
+        "roughness": 0.34,
+        "metalness": 0.74,
+        "opacity": 1
+      },
+      "rubber": {
+        "roughness": 0.84,
+        "metalness": 0.02,
+        "opacity": 1
+      }
+    }
+  },
+  "studs": {
+    "id": "studs",
+    "name": "Brass standoffs",
+    "category": "Computer hardware",
+    "mm": [
+      305,
+      6,
+      244
+    ],
+    "purpose": "Isolate the board from the chassis",
+    "symptom": "Unexpected resets or shorts",
+    "interfaceName": "Six mounting holes",
+    "mount": "Tray mounting holes",
+    "path": "models/studs.glb",
+    "bytes": 20972,
+    "triangles": 528,
+    "materials": [
+      "gold",
+      "rubber"
+    ],
+    "center": [
+      0,
+      0.08149999775923789,
+      0
+    ],
+    "fit": [
+      5.107224464416504,
+      0.1590000013820827,
+      4.329999923706055
+    ],
+    "collision": "local AABB + mounts.js grips",
+    "connections": [
+      {
+        "port": "Tray mounting holes",
+        "at": [
+          -2.46,
+          0.19,
+          -0.81
+        ]
+      }
+    ],
+    "fasteners": [],
+    "grip": [
+      -2.46,
+      0.19,
+      -0.81
+    ],
+    "animations": [],
+    "procedure": {
+      "installAfter": [],
+      "removeAfter": [
+        "eps",
+        "atx",
+        "pcie",
+        "drive",
+        "sata",
+        "fan",
+        "gpu",
+        "hdd",
+        "ssd",
+        "nvme",
+        "ram2",
+        "ram1",
+        "cooler",
+        "paste",
+        "cpu",
+        "front",
+        "board",
+        "psu"
+      ],
+      "rules": "rig.js / direct.js"
+    },
+    "lod": "shared indexed mesh, optional print and shadow passes",
+    "bounds": {
+      "min": [
+        -2.553612232208252,
+        0.001999997068196535,
+        -2.1649999618530273
+      ],
+      "max": [
+        2.553612232208252,
+        0.16099999845027924,
+        2.1649999618530273
+      ]
+    },
+    "interactionZone": "tray grip and keyed mount",
+    "animatedBy": "held transform",
+    "materialProperties": {
+      "gold": {
+        "roughness": 0.23,
+        "metalness": 0.85,
+        "opacity": 1
+      },
+      "rubber": {
+        "roughness": 0.84,
+        "metalness": 0.02,
+        "opacity": 1
+      }
+    }
+  },
+  "board": {
+    "id": "board",
+    "name": "Motherboard",
+    "category": "Computer hardware",
+    "mm": [
+      305,
+      38,
+      244
+    ],
+    "purpose": "Route power and data between devices",
+    "symptom": "No POST or missing peripherals",
+    "interfaceName": "ATX · LGA 1700 · DDR5",
+    "mount": "ATX tray",
+    "path": "models/board.glb",
+    "bytes": 501548,
+    "triangles": 9012,
+    "materials": [
+      "board",
+      "polymer",
+      "gold",
+      "alloy",
+      "rubber",
+      "powder"
+    ],
+    "center": [
+      -0.05336952209472656,
+      0.33000001055188477,
+      0
+    ],
+    "fit": [
+      5.4567389488220215,
+      0.6700000218115747,
+      4.550000190734863
+    ],
+    "collision": "local AABB + mounts.js grips",
+    "connections": [
+      {
+        "port": "ATX tray",
+        "at": [
+          -2.46,
+          0.33,
+          -0.81
+        ]
+      }
+    ],
+    "fasteners": [
+      [
+        -4.94,
+        0.462,
+        -2.89
+      ],
+      [
+        0.02,
+        0.462,
+        1.27
+      ],
+      [
+        -4.94,
+        0.462,
+        1.27
+      ],
+      [
+        0.02,
+        0.462,
+        -2.89
+      ],
+      [
+        -2.46,
+        0.462,
+        -2.89
+      ],
+      [
+        -2.46,
+        0.462,
+        1.27
+      ]
+    ],
+    "grip": [
+      -2.46,
+      0.33,
+      -0.81
+    ],
+    "animations": [],
+    "procedure": {
+      "installAfter": [
+        "studs"
+      ],
+      "removeAfter": [
+        "eps",
+        "atx",
+        "pcie",
+        "drive",
+        "sata",
+        "fan",
+        "gpu",
+        "hdd",
+        "ssd",
+        "nvme",
+        "ram2",
+        "ram1",
+        "cooler",
+        "paste",
+        "cpu",
+        "front"
+      ],
+      "rules": "rig.js / direct.js"
+    },
+    "lod": "shared indexed mesh, optional print and shadow passes",
+    "bounds": {
+      "min": [
+        -2.7817389965057373,
+        -0.005000000353902578,
+        -2.2750000953674316
+      ],
+      "max": [
+        2.674999952316284,
+        0.6650000214576721,
+        2.2750000953674316
+      ]
+    },
+    "interactionZone": "tray grip and keyed mount",
+    "animatedBy": "standoffs and retention",
+    "materialProperties": {
+      "board": {
+        "roughness": 0.4,
+        "metalness": 0.19,
+        "opacity": 1
+      },
+      "polymer": {
+        "roughness": 0.53,
+        "metalness": 0.025,
+        "opacity": 1
+      },
+      "gold": {
+        "roughness": 0.23,
+        "metalness": 0.85,
+        "opacity": 1
+      },
+      "alloy": {
+        "roughness": 0.34,
+        "metalness": 0.74,
+        "opacity": 1
+      },
+      "rubber": {
+        "roughness": 0.84,
+        "metalness": 0.02,
+        "opacity": 1
+      },
+      "powder": {
+        "roughness": 0.46,
+        "metalness": 0.35,
+        "opacity": 1
+      }
+    }
+  },
+  "cpu": {
+    "id": "cpu",
+    "name": "LGA processor",
+    "category": "Computer hardware",
+    "mm": [
+      37.5,
+      5,
+      45
+    ],
+    "purpose": "Execute instructions",
+    "symptom": "No POST or CPU diagnostic light",
+    "interfaceName": "LGA 1700 · index triangle",
+    "mount": "LGA 1700 socket",
+    "path": "models/cpu.glb",
+    "bytes": 197080,
+    "triangles": 3180,
+    "materials": [
+      "board",
+      "alloy",
+      "gold",
+      "polymer"
+    ],
+    "center": [
+      0,
+      0.06425000308081508,
+      0
+    ],
+    "fit": [
+      0.8849999904632568,
+      0.15750000718981028,
+      0.8920000195503235
+    ],
+    "collision": "local AABB + mounts.js grips",
+    "connections": [
+      {
+        "port": "LGA 1700 socket",
+        "at": [
+          -2.73,
+          0.55,
+          -1.73
+        ]
+      }
+    ],
+    "fasteners": [],
+    "grip": [
+      -2.73,
+      0.55,
+      -1.73
+    ],
+    "animations": [],
+    "procedure": {
+      "installAfter": [
+        "studs",
+        "board"
+      ],
+      "removeAfter": [
+        "eps",
+        "atx",
+        "pcie",
+        "drive",
+        "sata",
+        "fan",
+        "gpu",
+        "hdd",
+        "ssd",
+        "nvme",
+        "ram2",
+        "ram1",
+        "cooler",
+        "paste"
+      ],
+      "rules": "rig.js / direct.js"
+    },
+    "lod": "shared indexed mesh, optional print and shadow passes",
+    "bounds": {
+      "min": [
+        -0.4424999952316284,
+        -0.014500000514090061,
+        -0.44600000977516174
+      ],
+      "max": [
+        0.4424999952316284,
+        0.14300000667572021,
+        0.44600000977516174
+      ]
+    },
+    "interactionZone": "tray grip and keyed mount",
+    "animatedBy": "held transform",
+    "materialProperties": {
+      "board": {
+        "roughness": 0.4,
+        "metalness": 0.19,
+        "opacity": 1
+      },
+      "alloy": {
+        "roughness": 0.34,
+        "metalness": 0.74,
+        "opacity": 1
+      },
+      "gold": {
+        "roughness": 0.23,
+        "metalness": 0.85,
+        "opacity": 1
+      },
+      "polymer": {
+        "roughness": 0.53,
+        "metalness": 0.025,
+        "opacity": 1
+      }
+    }
+  },
+  "wrongCPU": {
+    "id": "wrongCPU",
+    "name": "AM5 processor",
+    "category": "Computer hardware",
+    "mm": [
+      40,
+      5,
+      40
+    ],
+    "purpose": "Execute instructions",
+    "symptom": "Socket mismatch",
+    "interfaceName": "AM5",
+    "mount": "Socket AM5",
+    "path": "models/wrongCPU.glb",
+    "bytes": 196064,
+    "triangles": 3180,
+    "materials": [
+      "polymer",
+      "alloy",
+      "gold"
+    ],
+    "center": [
+      0,
+      0.06425000308081508,
+      0
+    ],
+    "fit": [
+      0.8849999904632568,
+      0.15750000718981028,
+      0.8920000195503235
+    ],
+    "collision": "local AABB + mounts.js grips",
+    "connections": [
+      {
+        "port": "Socket AM5",
+        "at": [
+          -2.73,
+          0.55,
+          -1.73
+        ]
+      }
+    ],
+    "fasteners": [],
+    "grip": [
+      -2.73,
+      0.55,
+      -1.73
+    ],
+    "animations": [],
+    "procedure": {
+      "installAfter": [],
+      "removeAfter": [],
+      "rules": "rig.js / direct.js"
+    },
+    "lod": "shared indexed mesh, optional print and shadow passes",
+    "bounds": {
+      "min": [
+        -0.4424999952316284,
+        -0.014500000514090061,
+        -0.44600000977516174
+      ],
+      "max": [
+        0.4424999952316284,
+        0.14300000667572021,
+        0.44600000977516174
+      ]
+    },
+    "interactionZone": "tray grip and keyed mount",
+    "animatedBy": "held transform",
+    "materialProperties": {
+      "polymer": {
+        "roughness": 0.53,
+        "metalness": 0.025,
+        "opacity": 1
+      },
+      "alloy": {
+        "roughness": 0.34,
+        "metalness": 0.74,
+        "opacity": 1
+      },
+      "gold": {
+        "roughness": 0.23,
+        "metalness": 0.85,
+        "opacity": 1
+      }
+    }
+  },
+  "paste": {
+    "id": "paste",
+    "name": "Thermal compound",
+    "category": "Computer hardware",
+    "mm": [
+      5,
+      1,
+      5
+    ],
+    "purpose": "Transfer heat across the cooler joint",
+    "symptom": "Temperature spikes under load",
+    "interfaceName": "Single application",
+    "mount": "CPU heat spreader",
+    "path": "models/paste.glb",
+    "bytes": 3536,
+    "triangles": 64,
+    "materials": [
+      "polymer"
+    ],
+    "center": [
+      0,
+      0.02499999920837581,
+      0
+    ],
+    "fit": [
+      0.20000000298023224,
+      0.04500000039115548,
+      0.20000000298023224
+    ],
+    "collision": "local AABB + mounts.js grips",
+    "connections": [
+      {
+        "port": "CPU heat spreader",
+        "at": [
+          -2.73,
+          0.7,
+          -1.73
+        ]
+      }
+    ],
+    "fasteners": [],
+    "grip": [
+      -2.73,
+      0.7,
+      -1.73
+    ],
+    "animations": [],
+    "procedure": {
+      "installAfter": [
+        "studs",
+        "board",
+        "cpu"
+      ],
+      "removeAfter": [
+        "eps",
+        "atx",
+        "pcie",
+        "drive",
+        "sata",
+        "fan",
+        "gpu",
+        "hdd",
+        "ssd",
+        "nvme",
+        "ram2",
+        "ram1",
+        "cooler"
+      ],
+      "rules": "rig.js / direct.js"
+    },
+    "lod": "shared indexed mesh, optional print and shadow passes",
+    "bounds": {
+      "min": [
+        -0.10000000149011612,
+        0.002499999012798071,
+        -0.10000000149011612
+      ],
+      "max": [
+        0.10000000149011612,
+        0.04749999940395355,
+        0.10000000149011612
+      ]
+    },
+    "interactionZone": "tray grip and keyed mount",
+    "animatedBy": "held transform",
+    "materialProperties": {
+      "polymer": {
+        "roughness": 0.53,
+        "metalness": 0.025,
+        "opacity": 1
+      }
+    }
+  },
+  "cooler": {
+    "id": "cooler",
+    "name": "CPU cooler",
+    "category": "Computer hardware",
+    "mm": [
+      95,
+      72,
+      95
+    ],
+    "purpose": "Move heat away from the processor",
+    "symptom": "Thermal throttling or shutdown",
+    "interfaceName": "Four-point bracket · PWM",
+    "mount": "CPU retention bracket",
+    "path": "models/cooler.glb",
+    "bytes": 105552,
+    "triangles": 2588,
+    "materials": [
+      "alloy",
+      "gold",
+      "rubber",
+      "polymer",
+      "powder"
+    ],
+    "center": [
+      0.12949326634407043,
+      0.52769089615345,
+      -0.036285728216171265
+    ],
+    "fit": [
+      1.8989865183830261,
+      1.2856182928085327,
+      1.7125714421272278
+    ],
+    "collision": "local AABB + mounts.js grips",
+    "connections": [
+      {
+        "port": "CPU retention bracket",
+        "at": [
+          -2.73,
+          0.72,
+          -1.73
+        ]
+      }
+    ],
+    "fasteners": [
+      [
+        -3.44,
+        1.87,
+        -2.43
+      ],
+      [
+        -2.02,
+        1.87,
+        -1.03
+      ],
+      [
+        -3.44,
+        1.87,
+        -1.03
+      ],
+      [
+        -2.02,
+        1.87,
+        -2.43
+      ]
+    ],
+    "grip": [
+      -2.73,
+      0.72,
+      -1.73
+    ],
+    "animations": [
+      "rotorY0"
+    ],
+    "procedure": {
+      "installAfter": [
+        "studs",
+        "board",
+        "cpu",
+        "paste"
+      ],
+      "removeAfter": [
+        "eps",
+        "atx",
+        "pcie",
+        "drive",
+        "sata",
+        "fan",
+        "gpu",
+        "hdd",
+        "ssd",
+        "nvme",
+        "ram2",
+        "ram1"
+      ],
+      "rules": "rig.js / direct.js"
+    },
+    "lod": "shared indexed mesh, optional print and shadow passes",
+    "bounds": {
+      "min": [
+        -0.8199999928474426,
+        -0.11511825025081635,
+        -0.8925714492797852
+      ],
+      "max": [
+        1.0789865255355835,
+        1.1705000425577163,
+        0.8199999928474426
+      ]
+    },
+    "interactionZone": "tray grip and keyed mount",
+    "animatedBy": "held transform",
+    "materialProperties": {
+      "alloy": {
+        "roughness": 0.34,
+        "metalness": 0.74,
+        "opacity": 1
+      },
+      "gold": {
+        "roughness": 0.23,
+        "metalness": 0.85,
+        "opacity": 1
+      },
+      "rubber": {
+        "roughness": 0.84,
+        "metalness": 0.02,
+        "opacity": 1
+      },
+      "polymer": {
+        "roughness": 0.53,
+        "metalness": 0.025,
+        "opacity": 1
+      },
+      "powder": {
+        "roughness": 0.46,
+        "metalness": 0.35,
+        "opacity": 1
+      }
+    }
+  },
+  "ram1": {
+    "id": "ram1",
+    "name": "8 GB DDR5 · 1",
+    "category": "Computer hardware",
+    "mm": [
+      7,
+      35,
+      133
+    ],
+    "purpose": "Store working data",
+    "symptom": "Memory training failure or reduced capacity",
+    "interfaceName": "8 GB DDR5 · A2",
+    "mount": "DIMM A2",
+    "path": "models/ram1.glb",
+    "bytes": 61684,
+    "triangles": 924,
+    "materials": [
+      "board",
+      "gold",
+      "polymer",
+      "powder"
+    ],
+    "center": [
+      0,
+      0.362999998324085,
+      0
+    ],
+    "fit": [
+      0.16899999976158142,
+      0.7279999995371327,
+      2.1610000133514404
+    ],
+    "collision": "local AABB + mounts.js grips",
+    "connections": [
+      {
+        "port": "DIMM A2",
+        "at": [
+          -1.035,
+          0.52,
+          -1.64
+        ]
+      }
+    ],
+    "fasteners": [],
+    "grip": [
+      -1.035,
+      0.52,
+      -1.64
+    ],
+    "animations": [],
+    "procedure": {
+      "installAfter": [
+        "studs",
+        "board",
+        "cpu",
+        "paste",
+        "cooler"
+      ],
+      "removeAfter": [
+        "eps",
+        "atx",
+        "pcie",
+        "drive",
+        "sata",
+        "fan",
+        "gpu",
+        "hdd",
+        "ssd",
+        "nvme",
+        "ram2"
+      ],
+      "rules": "rig.js / direct.js"
+    },
+    "lod": "shared indexed mesh, optional print and shadow passes",
+    "variants": [
+      {
+        "id": "ram2",
+        "name": "8 GB DDR5 · 2",
+        "category": "Computer hardware",
+        "mm": [
+          7,
+          35,
+          133
+        ],
+        "purpose": "Provide the second memory channel",
+        "symptom": "Reduced capacity or bandwidth",
+        "interfaceName": "8 GB DDR5 · B2",
+        "mount": "DIMM B2",
+        "at": [
+          -0.575,
+          0.52,
+          -1.64
+        ]
+      }
+    ],
+    "bounds": {
+      "min": [
+        -0.08449999988079071,
+        -0.0010000014444813132,
+        -1.0805000066757202
+      ],
+      "max": [
+        0.08449999988079071,
+        0.7269999980926514,
+        1.0805000066757202
+      ]
+    },
+    "interactionZone": "tray grip and keyed mount",
+    "animatedBy": "held transform",
+    "materialProperties": {
+      "board": {
+        "roughness": 0.4,
+        "metalness": 0.19,
+        "opacity": 1
+      },
+      "gold": {
+        "roughness": 0.23,
+        "metalness": 0.85,
+        "opacity": 1
+      },
+      "polymer": {
+        "roughness": 0.53,
+        "metalness": 0.025,
+        "opacity": 1
+      },
+      "powder": {
+        "roughness": 0.46,
+        "metalness": 0.35,
+        "opacity": 1
+      }
+    }
+  },
+  "ddr4": {
+    "id": "ddr4",
+    "name": "8 GB DDR4",
+    "category": "Computer hardware",
+    "mm": [
+      7,
+      35,
+      133
+    ],
+    "purpose": "Store working data",
+    "symptom": "Key mismatch",
+    "interfaceName": "DDR4",
+    "mount": "DDR4 DIMM",
+    "path": "models/ddr4.glb",
+    "bytes": 61680,
+    "triangles": 924,
+    "materials": [
+      "board",
+      "gold",
+      "polymer",
+      "powder"
+    ],
+    "center": [
+      0,
+      0.362999998324085,
+      0
+    ],
+    "fit": [
+      0.16899999976158142,
+      0.7279999995371327,
+      2.1610000133514404
+    ],
+    "collision": "local AABB + mounts.js grips",
+    "connections": [
+      {
+        "port": "DDR4 DIMM",
+        "at": [
+          -1.035,
+          0.52,
+          -1.64
+        ]
+      }
+    ],
+    "fasteners": [],
+    "grip": [
+      -1.035,
+      0.52,
+      -1.64
+    ],
+    "animations": [],
+    "procedure": {
+      "installAfter": [],
+      "removeAfter": [],
+      "rules": "rig.js / direct.js"
+    },
+    "lod": "shared indexed mesh, optional print and shadow passes",
+    "bounds": {
+      "min": [
+        -0.08449999988079071,
+        -0.0010000014444813132,
+        -1.0805000066757202
+      ],
+      "max": [
+        0.08449999988079071,
+        0.7269999980926514,
+        1.0805000066757202
+      ]
+    },
+    "interactionZone": "tray grip and keyed mount",
+    "animatedBy": "held transform",
+    "materialProperties": {
+      "board": {
+        "roughness": 0.4,
+        "metalness": 0.19,
+        "opacity": 1
+      },
+      "gold": {
+        "roughness": 0.23,
+        "metalness": 0.85,
+        "opacity": 1
+      },
+      "polymer": {
+        "roughness": 0.53,
+        "metalness": 0.025,
+        "opacity": 1
+      },
+      "powder": {
+        "roughness": 0.46,
+        "metalness": 0.35,
+        "opacity": 1
+      }
+    }
+  },
+  "nvme": {
+    "id": "nvme",
+    "name": "NVMe SSD",
+    "category": "Computer hardware",
+    "mm": [
+      80,
+      3,
+      22
+    ],
+    "purpose": "Hold the boot volume",
+    "symptom": "Boot device unavailable",
+    "interfaceName": "M.2 2280 · M key",
+    "mount": "M.2 · 2280",
+    "path": "models/nvme.glb",
+    "bytes": 26848,
+    "triangles": 596,
+    "materials": [
+      "board",
+      "polymer",
+      "gold"
+    ],
+    "center": [
+      -0.0007500052452087402,
+      0.07500000123400241,
+      0
+    ],
+    "fit": [
+      1.5794999599456787,
+      0.14600000134669244,
+      0.40799999237060547
+    ],
+    "collision": "local AABB + mounts.js grips",
+    "connections": [
+      {
+        "port": "M.2 · 2280",
+        "at": [
+          -2.79,
+          0.49,
+          -0.22
+        ]
+      }
+    ],
+    "fasteners": [
+      [
+        -2.08,
+        0.61,
+        -0.22
+      ]
+    ],
+    "grip": [
+      -2.79,
+      0.49,
+      -0.22
+    ],
+    "animations": [],
+    "procedure": {
+      "installAfter": [
+        "studs",
+        "board",
+        "cpu",
+        "paste",
+        "cooler",
+        "ram1",
+        "ram2"
+      ],
+      "removeAfter": [
+        "eps",
+        "atx",
+        "pcie",
+        "drive",
+        "sata",
+        "fan",
+        "gpu",
+        "hdd",
+        "ssd"
+      ],
+      "rules": "rig.js / direct.js"
+    },
+    "lod": "shared indexed mesh, optional print and shadow passes",
+    "bounds": {
+      "min": [
+        -0.7904999852180481,
+        0.00200000056065619,
+        -0.20399999618530273
+      ],
+      "max": [
+        0.7889999747276306,
+        0.14800000190734863,
+        0.20399999618530273
+      ]
+    },
+    "interactionZone": "tray grip and keyed mount",
+    "animatedBy": "held transform",
+    "materialProperties": {
+      "board": {
+        "roughness": 0.4,
+        "metalness": 0.19,
+        "opacity": 1
+      },
+      "polymer": {
+        "roughness": 0.53,
+        "metalness": 0.025,
+        "opacity": 1
+      },
+      "gold": {
+        "roughness": 0.23,
+        "metalness": 0.85,
+        "opacity": 1
+      }
+    }
+  },
+  "psu": {
+    "id": "psu",
+    "name": "650 W PSU",
+    "category": "Computer hardware",
+    "mm": [
+      150,
+      86,
+      140
+    ],
+    "purpose": "Supply regulated DC power",
+    "symptom": "Intermittent resets under load",
+    "interfaceName": "650 W · ATX · sealed unit",
+    "mount": "Lower PSU bay",
+    "path": "models/psu.glb",
+    "bytes": 132132,
+    "triangles": 3968,
+    "materials": [
+      "polymer",
+      "rubber",
+      "alloy",
+      "powder"
+    ],
+    "center": [
+      0.005000054836273193,
+      0.8016329067759216,
+      -0.04399999976158142
+    ],
+    "fit": [
+      2.3799999952316284,
+      1.5912658656015992,
+      1.9000000357627869
+    ],
+    "collision": "local AABB + mounts.js grips",
+    "connections": [
+      {
+        "port": "Lower PSU bay",
+        "at": [
+          -3.76,
+          0.18,
+          2.48
+        ]
+      }
+    ],
+    "fasteners": [
+      [
+        -4.8,
+        1.52,
+        1.75
+      ],
+      [
+        -2.72,
+        1.52,
+        3.17
+      ],
+      [
+        -4.8,
+        1.52,
+        3.17
+      ],
+      [
+        -2.72,
+        1.52,
+        1.75
+      ]
+    ],
+    "grip": [
+      -3.76,
+      0.18,
+      2.48
+    ],
+    "animations": [
+      "rotorY0"
+    ],
+    "procedure": {
+      "installAfter": [
+        "studs",
+        "board",
+        "cpu",
+        "paste",
+        "cooler",
+        "ram1",
+        "ram2",
+        "nvme"
+      ],
+      "removeAfter": [
+        "eps",
+        "atx",
+        "pcie",
+        "drive",
+        "sata",
+        "fan",
+        "gpu",
+        "hdd",
+        "ssd",
+        "nvme",
+        "ram2",
+        "ram1",
+        "cooler",
+        "paste",
+        "cpu",
+        "front",
+        "board"
+      ],
+      "rules": "rig.js / direct.js"
+    },
+    "lod": "shared indexed mesh, optional print and shadow passes",
+    "bounds": {
+      "min": [
+        -1.184999942779541,
+        0.005999973975121975,
+        -0.9940000176429749
+      ],
+      "max": [
+        1.1950000524520874,
+        1.5972658395767212,
+        0.906000018119812
+      ]
+    },
+    "interactionZone": "tray grip and keyed mount",
+    "animatedBy": "held transform",
+    "materialProperties": {
+      "polymer": {
+        "roughness": 0.53,
+        "metalness": 0.025,
+        "opacity": 1
+      },
+      "rubber": {
+        "roughness": 0.84,
+        "metalness": 0.02,
+        "opacity": 1
+      },
+      "alloy": {
+        "roughness": 0.34,
+        "metalness": 0.74,
+        "opacity": 1
+      },
+      "powder": {
+        "roughness": 0.46,
+        "metalness": 0.35,
+        "opacity": 1
+      }
+    }
+  },
+  "gpu": {
+    "id": "gpu",
+    "name": "Graphics card",
+    "category": "Computer hardware",
+    "mm": [
+      285,
+      120,
+      48
+    ],
+    "purpose": "Render the display output",
+    "symptom": "Blank display or artifacts",
+    "interfaceName": "PCIe x16 · 8-pin auxiliary",
+    "mount": "PCIe x16",
+    "path": "models/gpu.glb",
+    "bytes": 273396,
+    "triangles": 6332,
+    "materials": [
+      "board",
+      "gold",
+      "polymer",
+      "alloy",
+      "rubber"
+    ],
+    "center": [
+      -0.04824995994567871,
+      0.8330836647655815,
+      0.15424999719858168
+    ],
+    "fit": [
+      4.666500091552734,
+      1.6581672918982804,
+      1.0324999715089798
+    ],
+    "collision": "local AABB + mounts.js grips",
+    "connections": [
+      {
+        "port": "PCIe x16",
+        "at": [
+          -2.34,
+          0.48,
+          0.54
+        ]
+      }
+    ],
+    "fasteners": [
+      [
+        -4.59,
+        2.12,
+        0.32
+      ],
+      [
+        -4.59,
+        2.12,
+        0.76
+      ]
+    ],
+    "grip": [
+      -2.34,
+      0.48,
+      0.54
+    ],
+    "animations": [
+      "rotorZ0",
+      "rotorZ1",
+      "rotorZ2"
+    ],
+    "procedure": {
+      "installAfter": [
+        "studs",
+        "board",
+        "cpu",
+        "paste",
+        "cooler",
+        "ram1",
+        "ram2",
+        "nvme",
+        "psu"
+      ],
+      "removeAfter": [
+        "eps",
+        "atx",
+        "pcie",
+        "drive",
+        "sata",
+        "fan"
+      ],
+      "rules": "rig.js / direct.js"
+    },
+    "lod": "shared indexed mesh, optional print and shadow passes",
+    "bounds": {
+      "min": [
+        -2.381500005722046,
+        0.0040000188164412975,
+        -0.3619999885559082
+      ],
+      "max": [
+        2.2850000858306885,
+        1.6621673107147217,
+        0.6704999829530716
+      ]
+    },
+    "interactionZone": "tray grip and keyed mount",
+    "animatedBy": "held transform",
+    "materialProperties": {
+      "board": {
+        "roughness": 0.4,
+        "metalness": 0.19,
+        "opacity": 1
+      },
+      "gold": {
+        "roughness": 0.23,
+        "metalness": 0.85,
+        "opacity": 1
+      },
+      "polymer": {
+        "roughness": 0.53,
+        "metalness": 0.025,
+        "opacity": 1
+      },
+      "alloy": {
+        "roughness": 0.34,
+        "metalness": 0.74,
+        "opacity": 1
+      },
+      "rubber": {
+        "roughness": 0.84,
+        "metalness": 0.02,
+        "opacity": 1
+      }
+    }
+  },
+  "ssd": {
+    "id": "ssd",
+    "name": "2.5″ SATA SSD",
+    "category": "Computer hardware",
+    "mm": [
+      70,
+      7,
+      100
+    ],
+    "purpose": "Store files and applications",
+    "symptom": "Missing drive",
+    "interfaceName": "SATA data + power",
+    "mount": "SSD sled",
+    "path": "models/ssd.glb",
+    "bytes": 50252,
+    "triangles": 880,
+    "materials": [
+      "polymer",
+      "alloy",
+      "rubber",
+      "gold"
+    ],
+    "center": [
+      0,
+      0.1679999994039536,
+      0.02325001358985901
+    ],
+    "fit": [
+      1.7400000095367432,
+      0.3359999921321868,
+      1.4165000319480896
+    ],
+    "collision": "local AABB + mounts.js grips",
+    "connections": [
+      {
+        "port": "SSD sled",
+        "at": [
+          1.52,
+          0.22,
+          -2.12
+        ]
+      }
+    ],
+    "fasteners": [
+      [
+        0.83,
+        0.544,
+        -2.67
+      ],
+      [
+        2.21,
+        0.544,
+        -1.57
+      ]
+    ],
+    "grip": [
+      1.52,
+      0.22,
+      -2.12
+    ],
+    "animations": [],
+    "procedure": {
+      "installAfter": [
+        "studs",
+        "board",
+        "cpu",
+        "paste",
+        "cooler",
+        "ram1",
+        "ram2",
+        "nvme",
+        "psu",
+        "gpu"
+      ],
+      "removeAfter": [
+        "eps",
+        "atx",
+        "pcie",
+        "drive",
+        "sata",
+        "fan",
+        "gpu",
+        "hdd"
+      ],
+      "rules": "rig.js / direct.js"
+    },
+    "lod": "shared indexed mesh, optional print and shadow passes",
+    "bounds": {
+      "min": [
+        -0.8700000047683716,
+        3.3378602104505717e-9,
+        -0.6850000023841858
+      ],
+      "max": [
+        0.8700000047683716,
+        0.335999995470047,
+        0.7315000295639038
+      ]
+    },
+    "interactionZone": "tray grip and keyed mount",
+    "animatedBy": "held transform",
+    "materialProperties": {
+      "polymer": {
+        "roughness": 0.53,
+        "metalness": 0.025,
+        "opacity": 1
+      },
+      "alloy": {
+        "roughness": 0.34,
+        "metalness": 0.74,
+        "opacity": 1
+      },
+      "rubber": {
+        "roughness": 0.84,
+        "metalness": 0.02,
+        "opacity": 1
+      },
+      "gold": {
+        "roughness": 0.23,
+        "metalness": 0.85,
+        "opacity": 1
+      }
+    }
+  },
+  "hdd": {
+    "id": "hdd",
+    "name": "3.5″ hard disk",
+    "category": "Computer hardware",
+    "mm": [
+      102,
+      26,
+      147
+    ],
+    "purpose": "Store files and applications",
+    "symptom": "Missing drive",
+    "interfaceName": "SATA data + power",
+    "mount": "HDD cage",
+    "path": "models/hdd.glb",
+    "bytes": 55996,
+    "triangles": 1092,
+    "materials": [
+      "polymer",
+      "alloy",
+      "rubber",
+      "gold"
+    ],
+    "center": [
+      0,
+      0.29699998855590826,
+      0.024250030517578125
+    ],
+    "fit": [
+      1.7400000095367432,
+      0.5939999866485595,
+      2.1545000076293945
+    ],
+    "collision": "local AABB + mounts.js grips",
+    "connections": [
+      {
+        "port": "HDD cage",
+        "at": [
+          1.52,
+          0.22,
+          0.34
+        ]
+      }
+    ],
+    "fasteners": [
+      [
+        0.83,
+        0.789,
+        -0.21
+      ],
+      [
+        2.21,
+        0.789,
+        0.89
+      ]
+    ],
+    "grip": [
+      1.52,
+      0.22,
+      0.34
+    ],
+    "animations": [],
+    "procedure": {
+      "installAfter": [
+        "studs",
+        "board",
+        "cpu",
+        "paste",
+        "cooler",
+        "ram1",
+        "ram2",
+        "nvme",
+        "psu",
+        "gpu",
+        "ssd"
+      ],
+      "removeAfter": [
+        "eps",
+        "atx",
+        "pcie",
+        "drive",
+        "sata",
+        "fan",
+        "gpu"
+      ],
+      "rules": "rig.js / direct.js"
+    },
+    "lod": "shared indexed mesh, optional print and shadow passes",
+    "bounds": {
+      "min": [
+        -0.8700000047683716,
+        -4.76837147544984e-9,
+        -1.0529999732971191
+      ],
+      "max": [
+        0.8700000047683716,
+        0.593999981880188,
+        1.1015000343322754
+      ]
+    },
+    "interactionZone": "tray grip and keyed mount",
+    "animatedBy": "held transform",
+    "materialProperties": {
+      "polymer": {
+        "roughness": 0.53,
+        "metalness": 0.025,
+        "opacity": 1
+      },
+      "alloy": {
+        "roughness": 0.34,
+        "metalness": 0.74,
+        "opacity": 1
+      },
+      "rubber": {
+        "roughness": 0.84,
+        "metalness": 0.02,
+        "opacity": 1
+      },
+      "gold": {
+        "roughness": 0.23,
+        "metalness": 0.85,
+        "opacity": 1
+      }
+    }
+  },
+  "fan": {
+    "id": "fan",
+    "name": "120 mm fan",
+    "category": "Computer hardware",
+    "mm": [
+      120,
+      25,
+      120
+    ],
+    "purpose": "Exchange chassis air",
+    "symptom": "Rising case temperature",
+    "interfaceName": "120 mm · SYS_FAN",
+    "mount": "SYS_FAN",
+    "path": "models/fan.glb",
+    "bytes": 77136,
+    "triangles": 1848,
+    "materials": [
+      "polymer",
+      "rubber",
+      "alloy",
+      "powder"
+    ],
+    "center": [
+      0,
+      0.17325000488758086,
+      0
+    ],
+    "fit": [
+      1.590000033378601,
+      0.3465000157356263,
+      1.590000033378601
+    ],
+    "collision": "local AABB + mounts.js grips",
+    "connections": [
+      {
+        "port": "SYS_FAN",
+        "at": [
+          1.55,
+          0.25,
+          2.55
+        ]
+      }
+    ],
+    "fasteners": [
+      [
+        0.86,
+        0.481,
+        1.86
+      ],
+      [
+        2.24,
+        0.481,
+        3.24
+      ],
+      [
+        0.86,
+        0.481,
+        3.24
+      ],
+      [
+        2.24,
+        0.481,
+        1.86
+      ]
+    ],
+    "grip": [
+      1.55,
+      0.25,
+      2.55
+    ],
+    "animations": [
+      "rotorY0"
+    ],
+    "procedure": {
+      "installAfter": [
+        "studs",
+        "board",
+        "cpu",
+        "paste",
+        "cooler",
+        "ram1",
+        "ram2",
+        "nvme",
+        "psu",
+        "gpu",
+        "ssd",
+        "hdd",
+        "sata",
+        "drive",
+        "atx",
+        "eps",
+        "pcie",
+        "front"
+      ],
+      "removeAfter": [
+        "eps",
+        "atx",
+        "pcie",
+        "drive",
+        "sata"
+      ],
+      "rules": "rig.js / direct.js"
+    },
+    "lod": "shared indexed mesh, optional print and shadow passes",
+    "bounds": {
+      "min": [
+        -0.7950000166893005,
+        -2.9802322831784522e-9,
+        -0.7950000166893005
+      ],
+      "max": [
+        0.7950000166893005,
+        0.346500012755394,
+        0.7950000166893005
+      ]
+    },
+    "interactionZone": "tray grip and keyed mount",
+    "animatedBy": "held transform",
+    "materialProperties": {
+      "polymer": {
+        "roughness": 0.53,
+        "metalness": 0.025,
+        "opacity": 1
+      },
+      "rubber": {
+        "roughness": 0.84,
+        "metalness": 0.02,
+        "opacity": 1
+      },
+      "alloy": {
+        "roughness": 0.34,
+        "metalness": 0.74,
+        "opacity": 1
+      },
+      "powder": {
+        "roughness": 0.46,
+        "metalness": 0.35,
+        "opacity": 1
+      }
+    }
+  },
+  "sata": {
+    "id": "sata",
+    "name": "SATA data pair",
+    "category": "Computer hardware",
+    "mm": [
+      14,
+      7,
+      12
+    ],
+    "purpose": "Provide a keyed connection",
+    "symptom": "Disconnected or unstable device",
+    "interfaceName": "SATA 0 / 1",
+    "mount": "SATA 0 / 1",
+    "path": "models/sata.glb",
+    "bytes": 16548,
+    "triangles": 252,
+    "materials": [
+      "polymer",
+      "gold",
+      "rubber",
+      "alloy",
+      "powder"
+    ],
+    "center": [
+      -0.03974999487400055,
+      0.157500006724149,
+      0
+    ],
+    "fit": [
+      0.40549999475479126,
+      0.3450000127777457,
+      0.3330000042915344
+    ],
+    "collision": "local AABB + mounts.js grips",
+    "connections": [
+      {
+        "port": "SATA 0 / 1",
+        "at": [
+          0.16,
+          0.61,
+          0.82
+        ]
+      }
+    ],
+    "fasteners": [],
+    "grip": [
+      0.16,
+      0.61,
+      0.82
+    ],
+    "animations": [],
+    "procedure": {
+      "installAfter": [
+        "studs",
+        "board",
+        "cpu",
+        "paste",
+        "cooler",
+        "ram1",
+        "ram2",
+        "nvme",
+        "psu",
+        "gpu",
+        "ssd",
+        "hdd"
+      ],
+      "removeAfter": [
+        "eps",
+        "atx",
+        "pcie"
+      ],
+      "rules": "rig.js / direct.js"
+    },
+    "lod": "shared indexed mesh, optional print and shadow passes",
+    "bounds": {
+      "min": [
+        -0.24249999225139618,
+        -0.014999999664723873,
+        -0.1665000021457672
+      ],
+      "max": [
+        0.16300000250339508,
+        0.33000001311302185,
+        0.1665000021457672
+      ]
+    },
+    "interactionZone": "tray grip and keyed mount",
+    "animatedBy": "held transform",
+    "materialProperties": {
+      "polymer": {
+        "roughness": 0.53,
+        "metalness": 0.025,
+        "opacity": 1
+      },
+      "gold": {
+        "roughness": 0.23,
+        "metalness": 0.85,
+        "opacity": 1
+      },
+      "rubber": {
+        "roughness": 0.84,
+        "metalness": 0.02,
+        "opacity": 1
+      },
+      "alloy": {
+        "roughness": 0.34,
+        "metalness": 0.74,
+        "opacity": 1
+      },
+      "powder": {
+        "roughness": 0.46,
+        "metalness": 0.35,
+        "opacity": 1
+      }
+    }
+  },
+  "front": {
+    "id": "front",
+    "name": "Front panel leads",
+    "category": "Computer hardware",
+    "mm": [
+      12,
+      9,
+      6
+    ],
+    "purpose": "Provide a keyed connection",
+    "symptom": "Disconnected or unstable device",
+    "interfaceName": "F_PANEL",
+    "mount": "F_PANEL",
+    "path": "models/front.glb",
+    "bytes": 19528,
+    "triangles": 300,
+    "materials": [
+      "polymer",
+      "gold",
+      "rubber",
+      "alloy",
+      "powder"
+    ],
+    "center": [
+      -0.03974999487400055,
+      0.157500006724149,
+      0
+    ],
+    "fit": [
+      0.40549999475479126,
+      0.3450000127777457,
+      0.5550000071525574
+    ],
+    "collision": "local AABB + mounts.js grips",
+    "connections": [
+      {
+        "port": "F_PANEL",
+        "at": [
+          -0.28,
+          0.57,
+          1.28
+        ]
+      }
+    ],
+    "fasteners": [],
+    "grip": [
+      -0.28,
+      0.57,
+      1.28
+    ],
+    "animations": [],
+    "procedure": {
+      "installAfter": [
+        "studs",
+        "board",
+        "cpu",
+        "paste",
+        "cooler",
+        "ram1",
+        "ram2",
+        "nvme",
+        "psu",
+        "gpu",
+        "ssd",
+        "hdd",
+        "sata",
+        "drive"
+      ],
+      "removeAfter": [
+        "drive",
+        "sata",
+        "fan",
+        "gpu",
+        "hdd",
+        "ssd",
+        "nvme",
+        "ram2",
+        "ram1",
+        "cooler",
+        "paste",
+        "cpu"
+      ],
+      "rules": "rig.js / direct.js"
+    },
+    "lod": "shared indexed mesh, optional print and shadow passes",
+    "bounds": {
+      "min": [
+        -0.24249999225139618,
+        -0.014999999664723873,
+        -0.2775000035762787
+      ],
+      "max": [
+        0.16300000250339508,
+        0.33000001311302185,
+        0.2775000035762787
+      ]
+    },
+    "interactionZone": "tray grip and keyed mount",
+    "animatedBy": "held transform",
+    "materialProperties": {
+      "polymer": {
+        "roughness": 0.53,
+        "metalness": 0.025,
+        "opacity": 1
+      },
+      "gold": {
+        "roughness": 0.23,
+        "metalness": 0.85,
+        "opacity": 1
+      },
+      "rubber": {
+        "roughness": 0.84,
+        "metalness": 0.02,
+        "opacity": 1
+      },
+      "alloy": {
+        "roughness": 0.34,
+        "metalness": 0.74,
+        "opacity": 1
+      },
+      "powder": {
+        "roughness": 0.46,
+        "metalness": 0.35,
+        "opacity": 1
+      }
+    }
+  },
+  "drive": {
+    "id": "drive",
+    "name": "Drive power",
+    "category": "Computer hardware",
+    "mm": [
+      23,
+      8,
+      16
+    ],
+    "purpose": "Provide a keyed connection",
+    "symptom": "Disconnected or unstable device",
+    "interfaceName": "SATA power chain",
+    "mount": "SATA power chain",
+    "path": "models/drive.glb",
+    "bytes": 24748,
+    "triangles": 384,
+    "materials": [
+      "polymer",
+      "gold",
+      "rubber",
+      "alloy",
+      "powder"
+    ],
+    "center": [
+      -0.03974999487400055,
+      0.157500006724149,
+      0
+    ],
+    "fit": [
+      0.40549999475479126,
+      0.3450000127777457,
+      0.6660000085830688
+    ],
+    "collision": "local AABB + mounts.js grips",
+    "connections": [
+      {
+        "port": "SATA power chain",
+        "at": [
+          1.58,
+          0.49,
+          1.46
+        ]
+      }
+    ],
+    "fasteners": [],
+    "grip": [
+      1.58,
+      0.49,
+      1.46
+    ],
+    "animations": [],
+    "procedure": {
+      "installAfter": [
+        "studs",
+        "board",
+        "cpu",
+        "paste",
+        "cooler",
+        "ram1",
+        "ram2",
+        "nvme",
+        "psu",
+        "gpu",
+        "ssd",
+        "hdd"
+      ],
+      "removeAfter": [
+        "eps",
+        "atx",
+        "pcie"
+      ],
+      "rules": "rig.js / direct.js"
+    },
+    "lod": "shared indexed mesh, optional print and shadow passes",
+    "bounds": {
+      "min": [
+        -0.24249999225139618,
+        -0.014999999664723873,
+        -0.3330000042915344
+      ],
+      "max": [
+        0.16300000250339508,
+        0.33000001311302185,
+        0.3330000042915344
+      ]
+    },
+    "interactionZone": "tray grip and keyed mount",
+    "animatedBy": "held transform",
+    "materialProperties": {
+      "polymer": {
+        "roughness": 0.53,
+        "metalness": 0.025,
+        "opacity": 1
+      },
+      "gold": {
+        "roughness": 0.23,
+        "metalness": 0.85,
+        "opacity": 1
+      },
+      "rubber": {
+        "roughness": 0.84,
+        "metalness": 0.02,
+        "opacity": 1
+      },
+      "alloy": {
+        "roughness": 0.34,
+        "metalness": 0.74,
+        "opacity": 1
+      },
+      "powder": {
+        "roughness": 0.46,
+        "metalness": 0.35,
+        "opacity": 1
+      }
+    }
+  },
+  "atx": {
+    "id": "atx",
+    "name": "24-pin ATX",
+    "category": "Computer hardware",
+    "mm": [
+      12,
+      18,
+      51
+    ],
+    "purpose": "Provide a keyed connection",
+    "symptom": "Disconnected or unstable device",
+    "interfaceName": "ATX_PWR",
+    "mount": "ATX_PWR",
+    "path": "models/atx.glb",
+    "bytes": 51792,
+    "triangles": 1032,
+    "materials": [
+      "polymer",
+      "powder",
+      "gold",
+      "alloy"
+    ],
+    "center": [
+      -0.03974999487400055,
+      0.12525000795722008,
+      0
+    ],
+    "fit": [
+      0.40549999475479126,
+      0.40950001031160355,
+      1.3320000171661377
+    ],
+    "collision": "local AABB + mounts.js grips",
+    "connections": [
+      {
+        "port": "ATX_PWR",
+        "at": [
+          0.015,
+          0.68,
+          -1.72
+        ]
+      }
+    ],
+    "fasteners": [],
+    "grip": [
+      0.015,
+      0.68,
+      -1.72
+    ],
+    "animations": [],
+    "procedure": {
+      "installAfter": [
+        "studs",
+        "board",
+        "cpu",
+        "paste",
+        "cooler",
+        "ram1",
+        "ram2",
+        "nvme",
+        "psu",
+        "gpu",
+        "ssd",
+        "hdd",
+        "sata",
+        "drive"
+      ],
+      "removeAfter": [],
+      "rules": "rig.js / direct.js"
+    },
+    "lod": "shared indexed mesh, optional print and shadow passes",
+    "bounds": {
+      "min": [
+        -0.24249999225139618,
+        -0.0794999971985817,
+        -0.6660000085830688
+      ],
+      "max": [
+        0.16300000250339508,
+        0.33000001311302185,
+        0.6660000085830688
+      ]
+    },
+    "interactionZone": "tray grip and keyed mount",
+    "animatedBy": "held transform",
+    "materialProperties": {
+      "polymer": {
+        "roughness": 0.53,
+        "metalness": 0.025,
+        "opacity": 1
+      },
+      "powder": {
+        "roughness": 0.46,
+        "metalness": 0.35,
+        "opacity": 1
+      },
+      "gold": {
+        "roughness": 0.23,
+        "metalness": 0.85,
+        "opacity": 1
+      },
+      "alloy": {
+        "roughness": 0.34,
+        "metalness": 0.74,
+        "opacity": 1
+      }
+    }
+  },
+  "eps": {
+    "id": "eps",
+    "name": "8-pin CPU",
+    "category": "Computer hardware",
+    "mm": [
+      12,
+      18,
+      18
+    ],
+    "purpose": "Provide a keyed connection",
+    "symptom": "Disconnected or unstable device",
+    "interfaceName": "EPS12V",
+    "mount": "EPS12V",
+    "path": "models/eps.glb",
+    "bytes": 22148,
+    "triangles": 424,
+    "materials": [
+      "polymer",
+      "powder",
+      "gold",
+      "alloy"
+    ],
+    "center": [
+      -0.03974999487400055,
+      0.12525000795722008,
+      0
+    ],
+    "fit": [
+      0.40549999475479126,
+      0.40950001031160355,
+      0.4440000057220459
+    ],
+    "collision": "local AABB + mounts.js grips",
+    "connections": [
+      {
+        "port": "EPS12V",
+        "at": [
+          -3.84,
+          0.67,
+          -2.83
+        ]
+      }
+    ],
+    "fasteners": [],
+    "grip": [
+      -3.84,
+      0.67,
+      -2.83
+    ],
+    "animations": [],
+    "procedure": {
+      "installAfter": [
+        "studs",
+        "board",
+        "cpu",
+        "paste",
+        "cooler",
+        "ram1",
+        "ram2",
+        "nvme",
+        "psu",
+        "gpu",
+        "ssd",
+        "hdd",
+        "sata",
+        "drive"
+      ],
+      "removeAfter": [],
+      "rules": "rig.js / direct.js"
+    },
+    "lod": "shared indexed mesh, optional print and shadow passes",
+    "bounds": {
+      "min": [
+        -0.24249999225139618,
+        -0.0794999971985817,
+        -0.22200000286102295
+      ],
+      "max": [
+        0.16300000250339508,
+        0.33000001311302185,
+        0.22200000286102295
+      ]
+    },
+    "interactionZone": "tray grip and keyed mount",
+    "animatedBy": "held transform",
+    "materialProperties": {
+      "polymer": {
+        "roughness": 0.53,
+        "metalness": 0.025,
+        "opacity": 1
+      },
+      "powder": {
+        "roughness": 0.46,
+        "metalness": 0.35,
+        "opacity": 1
+      },
+      "gold": {
+        "roughness": 0.23,
+        "metalness": 0.85,
+        "opacity": 1
+      },
+      "alloy": {
+        "roughness": 0.34,
+        "metalness": 0.74,
+        "opacity": 1
+      }
+    }
+  },
+  "pcie": {
+    "id": "pcie",
+    "name": "8-pin GPU",
+    "category": "Computer hardware",
+    "mm": [
+      12,
+      18,
+      18
+    ],
+    "purpose": "Provide a keyed connection",
+    "symptom": "Disconnected or unstable device",
+    "interfaceName": "PCIe AUX",
+    "mount": "PCIe AUX",
+    "path": "models/pcie.glb",
+    "bytes": 22152,
+    "triangles": 424,
+    "materials": [
+      "polymer",
+      "powder",
+      "gold",
+      "alloy"
+    ],
+    "center": [
+      -0.03974999487400055,
+      0.12525000795722008,
+      0
+    ],
+    "fit": [
+      0.40549999475479126,
+      0.40950001031160355,
+      0.4440000057220459
+    ],
+    "collision": "local AABB + mounts.js grips",
+    "connections": [
+      {
+        "port": "PCIe AUX",
+        "at": [
+          -0.67,
+          1.96,
+          0.54
+        ]
+      }
+    ],
+    "fasteners": [],
+    "grip": [
+      -0.67,
+      1.96,
+      0.54
+    ],
+    "animations": [],
+    "procedure": {
+      "installAfter": [
+        "studs",
+        "board",
+        "cpu",
+        "paste",
+        "cooler",
+        "ram1",
+        "ram2",
+        "nvme",
+        "psu",
+        "gpu",
+        "ssd",
+        "hdd",
+        "sata",
+        "drive"
+      ],
+      "removeAfter": [],
+      "rules": "rig.js / direct.js"
+    },
+    "lod": "shared indexed mesh, optional print and shadow passes",
+    "bounds": {
+      "min": [
+        -0.24249999225139618,
+        -0.0794999971985817,
+        -0.22200000286102295
+      ],
+      "max": [
+        0.16300000250339508,
+        0.33000001311302185,
+        0.22200000286102295
+      ]
+    },
+    "interactionZone": "tray grip and keyed mount",
+    "animatedBy": "held transform",
+    "materialProperties": {
+      "polymer": {
+        "roughness": 0.53,
+        "metalness": 0.025,
+        "opacity": 1
+      },
+      "powder": {
+        "roughness": 0.46,
+        "metalness": 0.35,
+        "opacity": 1
+      },
+      "gold": {
+        "roughness": 0.23,
+        "metalness": 0.85,
+        "opacity": 1
+      },
+      "alloy": {
+        "roughness": 0.34,
+        "metalness": 0.74,
+        "opacity": 1
+      }
+    }
+  },
+  "screw": {
+    "id": "screw",
+    "name": "screw",
+    "category": "Bench equipment",
+    "mm": [
+      6,
+      8,
+      6
+    ],
+    "purpose": "Retain a mechanical connection",
+    "symptom": "Loose connection",
+    "interfaceName": "Bench equipment",
+    "mount": "Bench equipment",
+    "path": "models/screw.glb",
+    "bytes": 12344,
+    "triangles": 264,
+    "materials": [
+      "alloy",
+      "rubber"
+    ],
+    "center": [
+      0,
+      -0.03524999879300594,
+      0
+    ],
+    "fit": [
+      0.12363734841346741,
+      0.13450000062584877,
+      0.12999999523162842
+    ],
+    "collision": "local AABB + mounts.js grips",
+    "connections": [],
+    "fasteners": [],
+    "grip": [
+      0,
+      -0.03524999879300594,
+      0
+    ],
+    "animations": [],
+    "procedure": {
+      "installAfter": [],
+      "removeAfter": [],
+      "rules": "wiring.js / direct.js"
+    },
+    "lod": "shared indexed mesh, optional print and shadow passes",
+    "bounds": {
+      "min": [
+        -0.061818674206733704,
+        -0.10249999910593033,
+        -0.06499999761581421
+      ],
+      "max": [
+        0.061818674206733704,
+        0.03200000151991844,
+        0.06499999761581421
+      ]
+    },
+    "interactionZone": "tool surface",
+    "animatedBy": "driver stroke",
+    "materialProperties": {
+      "alloy": {
+        "roughness": 0.34,
+        "metalness": 0.74,
+        "opacity": 1
+      },
+      "rubber": {
+        "roughness": 0.84,
+        "metalness": 0.02,
+        "opacity": 1
+      }
+    }
+  },
+  "Cat5e": {
+    "id": "Cat5e",
+    "name": "Cat5e UTP",
+    "category": "Cable",
+    "mm": [
+      225,
+      50,
+      225
+    ],
+    "purpose": "Carry a balanced Ethernet signal",
+    "symptom": "Wire map failure or dropped link",
+    "interfaceName": "Cat5e · four pairs",
+    "mount": "Cable",
+    "path": "models/Cat5e.glb",
+    "bytes": 40904,
+    "triangles": 1892,
+    "materials": [
+      "polymer",
+      "powder"
+    ],
+    "center": [
+      0.3653394877910614,
+      0.3510000053793192,
+      0.08727428317070007
+    ],
+    "fit": [
+      2.610678970813751,
+      0.7400000207126141,
+      2.0545485615730286
+    ],
+    "collision": "local AABB + mounts.js grips",
+    "connections": [],
+    "fasteners": [],
+    "grip": [
+      -6.86,
+      0.11,
+      -0.48
+    ],
+    "animations": [],
+    "procedure": {
+      "installAfter": [],
+      "removeAfter": [],
+      "rules": "wiring.js / direct.js"
+    },
+    "lod": "shared indexed mesh, optional print and shadow passes",
+    "bounds": {
+      "min": [
+        -0.9399999976158142,
+        -0.01900000497698784,
+        -0.9399999976158142
+      ],
+      "max": [
+        1.670678973197937,
+        0.7210000157356262,
+        1.1145485639572144
+      ]
+    },
+    "interactionZone": "tool surface",
+    "animatedBy": "held transform",
+    "materialProperties": {
+      "polymer": {
+        "roughness": 0.53,
+        "metalness": 0.025,
+        "opacity": 1
+      },
+      "powder": {
+        "roughness": 0.46,
+        "metalness": 0.35,
+        "opacity": 1
+      }
+    }
+  },
+  "Cat6": {
+    "id": "Cat6",
+    "name": "Cat6 UTP",
+    "category": "Cable",
+    "mm": [
+      240,
+      55,
+      240
+    ],
+    "purpose": "Carry a balanced Ethernet signal",
+    "symptom": "Wire map failure or dropped link",
+    "interfaceName": "Cat6 · four pairs",
+    "mount": "Cable",
+    "path": "models/Cat6.glb",
+    "bytes": 40900,
+    "triangles": 1892,
+    "materials": [
+      "polymer",
+      "powder"
+    ],
+    "center": [
+      0.3653394877910614,
+      0.3510000053793192,
+      0.08727428317070007
+    ],
+    "fit": [
+      2.610678970813751,
+      0.7400000207126141,
+      2.0545485615730286
+    ],
+    "collision": "local AABB + mounts.js grips",
+    "connections": [],
+    "fasteners": [],
+    "grip": [
+      -6.86,
+      0.11,
+      2.66
+    ],
+    "animations": [],
+    "procedure": {
+      "installAfter": [],
+      "removeAfter": [],
+      "rules": "wiring.js / direct.js"
+    },
+    "lod": "shared indexed mesh, optional print and shadow passes",
+    "bounds": {
+      "min": [
+        -0.9399999976158142,
+        -0.01900000497698784,
+        -0.9399999976158142
+      ],
+      "max": [
+        1.670678973197937,
+        0.7210000157356262,
+        1.1145485639572144
+      ]
+    },
+    "interactionZone": "tool surface",
+    "animatedBy": "held transform",
+    "materialProperties": {
+      "polymer": {
+        "roughness": 0.53,
+        "metalness": 0.025,
+        "opacity": 1
+      },
+      "powder": {
+        "roughness": 0.46,
+        "metalness": 0.35,
+        "opacity": 1
+      }
+    }
+  },
+  "stripper": {
+    "id": "stripper",
+    "name": "Cable stripper",
+    "category": "Bench equipment",
+    "mm": [
+      72,
+      22,
+      150
+    ],
+    "purpose": "Score the outer jacket",
+    "symptom": "Nicked conductors",
+    "interfaceName": "Twisted-pair jacket",
+    "mount": "Bench equipment",
+    "path": "models/stripper.glb",
+    "bytes": 43436,
+    "triangles": 1352,
+    "materials": [
+      "alloy",
+      "polymer",
+      "powder",
+      "rubber"
+    ],
+    "center": [
+      0,
+      0.1872500004246831,
+      0.22473478317260742
+    ],
+    "fit": [
+      1.167943000793457,
+      0.3394999857991934,
+      3.135469675064087
+    ],
+    "collision": "local AABB + mounts.js grips",
+    "connections": [],
+    "fasteners": [],
+    "grip": [
+      -4.9,
+      0.17,
+      -2.49
+    ],
+    "animations": [],
+    "procedure": {
+      "installAfter": [],
+      "removeAfter": [],
+      "rules": "wiring.js / direct.js"
+    },
+    "lod": "shared indexed mesh, optional print and shadow passes",
+    "bounds": {
+      "min": [
+        -0.5839715003967285,
+        0.017500007525086403,
+        -1.343000054359436
+      ],
+      "max": [
+        0.5839715003967285,
+        0.3569999933242798,
+        1.7924696207046509
+      ]
+    },
+    "interactionZone": "tool surface",
+    "animatedBy": "held transform",
+    "materialProperties": {
+      "alloy": {
+        "roughness": 0.34,
+        "metalness": 0.74,
+        "opacity": 1
+      },
+      "polymer": {
+        "roughness": 0.53,
+        "metalness": 0.025,
+        "opacity": 1
+      },
+      "powder": {
+        "roughness": 0.46,
+        "metalness": 0.35,
+        "opacity": 1
+      },
+      "rubber": {
+        "roughness": 0.84,
+        "metalness": 0.02,
+        "opacity": 1
+      }
+    }
+  },
+  "cutter": {
+    "id": "cutter",
+    "name": "Flush cutter",
+    "category": "Bench equipment",
+    "mm": [
+      65,
+      20,
+      165
+    ],
+    "purpose": "Trim to a square end",
+    "symptom": "Uneven contacts",
+    "interfaceName": "Insulated grips",
+    "mount": "Bench equipment",
+    "path": "models/cutter.glb",
+    "bytes": 34864,
+    "triangles": 968,
+    "materials": [
+      "alloy",
+      "polymer",
+      "powder",
+      "rubber"
+    ],
+    "center": [
+      0,
+      0.1872500004246831,
+      0.3830055594444275
+    ],
+    "fit": [
+      1.167943000793457,
+      0.3394999857991934,
+      2.8189281225204468
+    ],
+    "collision": "local AABB + mounts.js grips",
+    "connections": [],
+    "fasteners": [],
+    "grip": [
+      -3.24,
+      0.17,
+      -2.48
+    ],
+    "animations": [],
+    "procedure": {
+      "installAfter": [],
+      "removeAfter": [],
+      "rules": "wiring.js / direct.js"
+    },
+    "lod": "shared indexed mesh, optional print and shadow passes",
+    "bounds": {
+      "min": [
+        -0.5839715003967285,
+        0.017500007525086403,
+        -1.026458501815796
+      ],
+      "max": [
+        0.5839715003967285,
+        0.3569999933242798,
+        1.7924696207046509
+      ]
+    },
+    "interactionZone": "tool surface",
+    "animatedBy": "held transform",
+    "materialProperties": {
+      "alloy": {
+        "roughness": 0.34,
+        "metalness": 0.74,
+        "opacity": 1
+      },
+      "polymer": {
+        "roughness": 0.53,
+        "metalness": 0.025,
+        "opacity": 1
+      },
+      "powder": {
+        "roughness": 0.46,
+        "metalness": 0.35,
+        "opacity": 1
+      },
+      "rubber": {
+        "roughness": 0.84,
+        "metalness": 0.02,
+        "opacity": 1
+      }
+    }
+  },
+  "crimper": {
+    "id": "crimper",
+    "name": "RJ45 crimper",
+    "category": "Bench equipment",
+    "mm": [
+      82,
+      27,
+      210
+    ],
+    "purpose": "Press contacts through the insulation",
+    "symptom": "Loose conductors",
+    "interfaceName": "8P8C die",
+    "mount": "Bench equipment",
+    "path": "models/crimper.glb",
+    "bytes": 46980,
+    "triangles": 1220,
+    "materials": [
+      "alloy",
+      "polymer",
+      "powder",
+      "rubber",
+      "gold"
+    ],
+    "center": [
+      0,
+      0.21250000270083547,
+      0.2602347731590271
+    ],
+    "fit": [
+      1.167943000793457,
+      0.40200001653283834,
+      3.0644696950912476
+    ],
+    "collision": "local AABB + mounts.js grips",
+    "connections": [],
+    "fasteners": [],
+    "grip": [
+      3.35,
+      0.17,
+      -2.52
+    ],
+    "animations": [],
+    "procedure": {
+      "installAfter": [],
+      "removeAfter": [],
+      "rules": "wiring.js / direct.js"
+    },
+    "lod": "shared indexed mesh, optional print and shadow passes",
+    "bounds": {
+      "min": [
+        -0.5839715003967285,
+        0.011499994434416294,
+        -1.2720000743865967
+      ],
+      "max": [
+        0.5839715003967285,
+        0.41350001096725464,
+        1.7924696207046509
+      ]
+    },
+    "interactionZone": "tool surface",
+    "animatedBy": "jaw stroke",
+    "materialProperties": {
+      "alloy": {
+        "roughness": 0.34,
+        "metalness": 0.74,
+        "opacity": 1
+      },
+      "polymer": {
+        "roughness": 0.53,
+        "metalness": 0.025,
+        "opacity": 1
+      },
+      "powder": {
+        "roughness": 0.46,
+        "metalness": 0.35,
+        "opacity": 1
+      },
+      "rubber": {
+        "roughness": 0.84,
+        "metalness": 0.02,
+        "opacity": 1
+      },
+      "gold": {
+        "roughness": 0.23,
+        "metalness": 0.85,
+        "opacity": 1
+      }
+    }
+  },
+  "plug": {
+    "id": "plug",
+    "name": "RJ45 connector",
+    "category": "Bench equipment",
+    "mm": [
+      12,
+      8,
+      22
+    ],
+    "purpose": "Terminate four twisted pairs",
+    "symptom": "Intermittent link or open pin",
+    "interfaceName": "8P8C · strain relief",
+    "mount": "Bench equipment",
+    "path": "models/plug.glb",
+    "bytes": 26008,
+    "triangles": 420,
+    "materials": [
+      "clear",
+      "gold",
+      "alloy",
+      "polymer"
+    ],
+    "center": [
+      0,
+      0.15019335597753525,
+      0.2639999985694885
+    ],
+    "fit": [
+      1.1150000095367432,
+      0.6766132861375809,
+      2.0679999589920044
+    ],
+    "collision": "local AABB + mounts.js grips",
+    "connections": [],
+    "fasteners": [],
+    "grip": [
+      3.55,
+      0.13,
+      2.51
+    ],
+    "animations": [],
+    "procedure": {
+      "installAfter": [],
+      "removeAfter": [],
+      "rules": "wiring.js / direct.js"
+    },
+    "lod": "shared indexed mesh, optional print and shadow passes",
+    "bounds": {
+      "min": [
+        -0.5575000047683716,
+        -0.1881132870912552,
+        -0.7699999809265137
+      ],
+      "max": [
+        0.5575000047683716,
+        0.4884999990463257,
+        1.2979999780654907
+      ]
+    },
+    "interactionZone": "tool surface",
+    "animatedBy": "insertion",
+    "materialProperties": {
+      "clear": {
+        "roughness": 0.17,
+        "metalness": 0,
+        "opacity": 0.43
+      },
+      "gold": {
+        "roughness": 0.23,
+        "metalness": 0.85,
+        "opacity": 1
+      },
+      "alloy": {
+        "roughness": 0.34,
+        "metalness": 0.74,
+        "opacity": 1
+      },
+      "polymer": {
+        "roughness": 0.53,
+        "metalness": 0.025,
+        "opacity": 1
+      }
+    }
+  },
+  "tester": {
+    "id": "tester",
+    "name": "Continuity tester",
+    "category": "Bench equipment",
+    "mm": [
+      106,
+      28,
+      142
+    ],
+    "purpose": "Compare both termination maps",
+    "symptom": "Skipped, crossed or dark LEDs",
+    "interfaceName": "8P8C · master and remote",
+    "mount": "Bench equipment",
+    "path": "models/tester.glb",
+    "bytes": 105480,
+    "triangles": 2960,
+    "materials": [
+      "polymer",
+      "alloy",
+      "rubber",
+      "gold"
+    ],
+    "center": [
+      0,
+      0.330000011716038,
+      0.06924998760223389
+    ],
+    "fit": [
+      2.058000087738037,
+      0.652000012807548,
+      2.8385000228881836
+    ],
+    "collision": "local AABB + mounts.js grips",
+    "connections": [],
+    "fasteners": [],
+    "grip": [
+      6.53,
+      0.13,
+      -2.32
+    ],
+    "animations": [],
+    "procedure": {
+      "installAfter": [],
+      "removeAfter": [],
+      "rules": "wiring.js / direct.js"
+    },
+    "lod": "shared indexed mesh, optional print and shadow passes",
+    "bounds": {
+      "min": [
+        -1.0290000438690186,
+        0.004000005312263966,
+        -1.350000023841858
+      ],
+      "max": [
+        1.0290000438690186,
+        0.656000018119812,
+        1.4884999990463257
+      ]
+    },
+    "interactionZone": "tool surface",
+    "animatedBy": "continuity scan",
+    "materialProperties": {
+      "polymer": {
+        "roughness": 0.53,
+        "metalness": 0.025,
+        "opacity": 1
+      },
+      "alloy": {
+        "roughness": 0.34,
+        "metalness": 0.74,
+        "opacity": 1
+      },
+      "rubber": {
+        "roughness": 0.84,
+        "metalness": 0.02,
+        "opacity": 1
+      },
+      "gold": {
+        "roughness": 0.23,
+        "metalness": 0.85,
+        "opacity": 1
+      }
+    }
+  },
+  "SW01": {
+    "id": "SW01",
+    "name": "Access switch",
+    "category": "Network equipment",
+    "mm": [
+      220,
+      44,
+      110
+    ],
+    "purpose": "Forward frames between ports",
+    "symptom": "No link or isolated station",
+    "interfaceName": "4 × RJ45",
+    "mount": "Access switch",
+    "path": "models/SW01.glb",
+    "bytes": 71348,
+    "triangles": 1324,
+    "materials": [
+      "polymer",
+      "alloy",
+      "rubber",
+      "gold"
+    ],
+    "center": [
+      0,
+      0.315499985218048,
+      0.07774999737739563
+    ],
+    "fit": [
+      3.63100004196167,
+      0.6309999942779543,
+      1.3755000233650208
+    ],
+    "collision": "local AABB + mounts.js grips",
+    "connections": [
+      {
+        "port": "SW01:1",
+        "at": [
+          -3.555,
+          0.325,
+          -1.0600000000000003
+        ]
+      },
+      {
+        "port": "SW01:2",
+        "at": [
+          -2.9850000000000003,
+          0.325,
+          -1.0600000000000003
+        ]
+      },
+      {
+        "port": "SW01:3",
+        "at": [
+          -2.415,
+          0.325,
+          -1.0600000000000003
+        ]
+      },
+      {
+        "port": "SW01:4",
+        "at": [
+          -1.8450000000000002,
+          0.325,
+          -1.0600000000000003
+        ]
+      }
+    ],
+    "fasteners": [],
+    "grip": [
+      0,
+      0.315499985218048,
+      0.07774999737739563
+    ],
+    "animations": [],
+    "procedure": {
+      "installAfter": [],
+      "removeAfter": [],
+      "rules": "wiring.js / direct.js"
+    },
+    "lod": "shared indexed mesh, optional print and shadow passes",
+    "bounds": {
+      "min": [
+        -1.815500020980835,
+        -1.1920929132713809e-8,
+        -0.6100000143051147
+      ],
+      "max": [
+        1.815500020980835,
+        0.6309999823570251,
+        0.765500009059906
+      ]
+    },
+    "interactionZone": "equipment footprint + front jack volumes",
+    "animatedBy": "link per port",
+    "materialProperties": {
+      "polymer": {
+        "roughness": 0.53,
+        "metalness": 0.025,
+        "opacity": 1
+      },
+      "alloy": {
+        "roughness": 0.34,
+        "metalness": 0.74,
+        "opacity": 1
+      },
+      "rubber": {
+        "roughness": 0.84,
+        "metalness": 0.02,
+        "opacity": 1
+      },
+      "gold": {
+        "roughness": 0.23,
+        "metalness": 0.85,
+        "opacity": 1
+      }
+    }
+  },
+  "PP": {
+    "id": "PP",
+    "name": "Patch panel",
+    "category": "Network equipment",
+    "mm": [
+      482,
+      44,
+      88
+    ],
+    "purpose": "Terminate fixed building cable",
+    "symptom": "Open path across the rack",
+    "interfaceName": "Passive feed-through",
+    "mount": "Patch panel",
+    "path": "models/PP.glb",
+    "bytes": 41732,
+    "triangles": 812,
+    "materials": [
+      "powder",
+      "alloy",
+      "rubber",
+      "gold"
+    ],
+    "center": [
+      0,
+      0.2304999959468842,
+      0.07774998247623444
+    ],
+    "fit": [
+      3.190999984741211,
+      0.4609999990463256,
+      0.945499986410141
+    ],
+    "collision": "local AABB + mounts.js grips",
+    "connections": [
+      {
+        "port": "PP:1",
+        "at": [
+          -3.1350000000000002,
+          0.22,
+          0.875
+        ]
+      },
+      {
+        "port": "PP:2",
+        "at": [
+          -2.565,
+          0.22,
+          0.875
+        ]
+      }
+    ],
+    "fasteners": [],
+    "grip": [
+      0,
+      0.2304999959468842,
+      0.07774998247623444
+    ],
+    "animations": [],
+    "procedure": {
+      "installAfter": [],
+      "removeAfter": [],
+      "rules": "wiring.js / direct.js"
+    },
+    "lod": "shared indexed mesh, optional print and shadow passes",
+    "bounds": {
+      "min": [
+        -1.5954999923706055,
+        -3.5762786065873797e-9,
+        -0.39500001072883606
+      ],
+      "max": [
+        1.5954999923706055,
+        0.460999995470047,
+        0.5504999756813049
+      ]
+    },
+    "interactionZone": "equipment footprint + front jack volumes",
+    "animatedBy": "held transform",
+    "materialProperties": {
+      "powder": {
+        "roughness": 0.46,
+        "metalness": 0.35,
+        "opacity": 1
+      },
+      "alloy": {
+        "roughness": 0.34,
+        "metalness": 0.74,
+        "opacity": 1
+      },
+      "rubber": {
+        "roughness": 0.84,
+        "metalness": 0.02,
+        "opacity": 1
+      },
+      "gold": {
+        "roughness": 0.23,
+        "metalness": 0.85,
+        "opacity": 1
+      }
+    }
+  },
+  "WA": {
+    "id": "WA",
+    "name": "Wall outlet",
+    "category": "Network equipment",
+    "mm": [
+      115,
+      25,
+      70
+    ],
+    "purpose": "Present the wall outlet",
+    "symptom": "Loose patch lead",
+    "interfaceName": "Passive feed-through",
+    "mount": "Wall outlet",
+    "path": "models/WA.glb",
+    "bytes": 34588,
+    "triangles": 628,
+    "materials": [
+      "polymer",
+      "alloy",
+      "rubber",
+      "gold"
+    ],
+    "center": [
+      0,
+      0.20550000786781308,
+      0.07774999737739563
+    ],
+    "fit": [
+      1.4199999570846558,
+      0.4110000109672547,
+      1.0055000185966492
+    ],
+    "collision": "local AABB + mounts.js grips",
+    "connections": [
+      {
+        "port": "WA:1",
+        "at": [
+          -4.285,
+          0.22,
+          2.925
+        ]
+      },
+      {
+        "port": "WA:2",
+        "at": [
+          -3.715,
+          0.22,
+          2.925
+        ]
+      }
+    ],
+    "fasteners": [],
+    "grip": [
+      0,
+      0.20550000786781308,
+      0.07774999737739563
+    ],
+    "animations": [],
+    "procedure": {
+      "installAfter": [],
+      "removeAfter": [],
+      "rules": "wiring.js / direct.js"
+    },
+    "lod": "shared indexed mesh, optional print and shadow passes",
+    "bounds": {
+      "min": [
+        -0.7099999785423279,
+        2.38418573772492e-9,
+        -0.42500001192092896
+      ],
+      "max": [
+        0.7099999785423279,
+        0.41100001335144043,
+        0.5805000066757202
+      ]
+    },
+    "interactionZone": "equipment footprint + front jack volumes",
+    "animatedBy": "held transform",
+    "materialProperties": {
+      "polymer": {
+        "roughness": 0.53,
+        "metalness": 0.025,
+        "opacity": 1
+      },
+      "alloy": {
+        "roughness": 0.34,
+        "metalness": 0.74,
+        "opacity": 1
+      },
+      "rubber": {
+        "roughness": 0.84,
+        "metalness": 0.02,
+        "opacity": 1
+      },
+      "gold": {
+        "roughness": 0.23,
+        "metalness": 0.85,
+        "opacity": 1
+      }
+    }
+  },
+  "R01": {
+    "id": "R01",
+    "name": "Router",
+    "category": "Network equipment",
+    "mm": [
+      190,
+      155,
+      130
+    ],
+    "purpose": "Route traffic off the local network",
+    "symptom": "Gateway unreachable",
+    "interfaceName": "LAN · RJ45",
+    "mount": "Router",
+    "path": "models/R01.glb",
+    "bytes": 49592,
+    "triangles": 1000,
+    "materials": [
+      "polymer",
+      "alloy",
+      "rubber",
+      "gold",
+      "powder"
+    ],
+    "center": [
+      0,
+      0.933499990105629,
+      0.07774999737739563
+    ],
+    "fit": [
+      2.25,
+      1.8669999873638152,
+      1.5554999709129333
+    ],
+    "collision": "local AABB + mounts.js grips",
+    "connections": [
+      {
+        "port": "R01:1",
+        "at": [
+          1.25,
+          0.22,
+          -1.17
+        ]
+      }
+    ],
+    "fasteners": [],
+    "grip": [
+      0,
+      0.933499990105629,
+      0.07774999737739563
+    ],
+    "animations": [],
+    "procedure": {
+      "installAfter": [],
+      "removeAfter": [],
+      "rules": "wiring.js / direct.js"
+    },
+    "lod": "shared indexed mesh, optional print and shadow passes",
+    "bounds": {
+      "min": [
+        -1.125,
+        -3.5762786065873797e-9,
+        -0.699999988079071
+      ],
+      "max": [
+        1.125,
+        1.8669999837875366,
+        0.8554999828338623
+      ]
+    },
+    "interactionZone": "equipment footprint + front jack volumes",
+    "animatedBy": "held transform",
+    "materialProperties": {
+      "polymer": {
+        "roughness": 0.53,
+        "metalness": 0.025,
+        "opacity": 1
+      },
+      "alloy": {
+        "roughness": 0.34,
+        "metalness": 0.74,
+        "opacity": 1
+      },
+      "rubber": {
+        "roughness": 0.84,
+        "metalness": 0.02,
+        "opacity": 1
+      },
+      "gold": {
+        "roughness": 0.23,
+        "metalness": 0.85,
+        "opacity": 1
+      },
+      "powder": {
+        "roughness": 0.46,
+        "metalness": 0.35,
+        "opacity": 1
+      }
+    }
+  },
+  "jack": {
+    "id": "jack",
+    "name": "Keystone jack",
+    "category": "Bench equipment",
+    "mm": [
+      16,
+      20,
+      32
+    ],
+    "purpose": "Retain a mechanical connection",
+    "symptom": "Loose connection",
+    "interfaceName": "Bench equipment",
+    "mount": "Bench equipment",
+    "path": "models/jack.glb",
+    "bytes": 13732,
+    "triangles": 240,
+    "materials": [
+      "alloy",
+      "rubber",
+      "gold"
+    ],
+    "center": [
+      0,
+      0.2750000029802322,
+      0.07775001227855682
+    ],
+    "fit": [
+      0.699999988079071,
+      0.5500000178813935,
+      0.8935000002384186
+    ],
+    "collision": "local AABB + mounts.js grips",
+    "connections": [],
+    "fasteners": [],
+    "grip": [
+      0,
+      0.2750000029802322,
+      0.07775001227855682
+    ],
+    "animations": [],
+    "procedure": {
+      "installAfter": [],
+      "removeAfter": [],
+      "rules": "wiring.js / direct.js"
+    },
+    "lod": "shared indexed mesh, optional print and shadow passes",
+    "bounds": {
+      "min": [
+        -0.3499999940395355,
+        -5.9604645663569045e-9,
+        -0.36899998784065247
+      ],
+      "max": [
+        0.3499999940395355,
+        0.550000011920929,
+        0.5245000123977661
+      ]
+    },
+    "interactionZone": "tool surface",
+    "animatedBy": "held transform",
+    "materialProperties": {
+      "alloy": {
+        "roughness": 0.34,
+        "metalness": 0.74,
+        "opacity": 1
+      },
+      "rubber": {
+        "roughness": 0.84,
+        "metalness": 0.02,
+        "opacity": 1
+      },
+      "gold": {
+        "roughness": 0.23,
+        "metalness": 0.85,
+        "opacity": 1
+      }
+    }
+  },
+  "DC01": {
+    "id": "DC01",
+    "name": "File server",
+    "category": "Network equipment",
+    "mm": [
+      192,
+      425,
+      475
+    ],
+    "purpose": "Serve directory and name requests",
+    "symptom": "Clients cannot find the domain",
+    "interfaceName": "Integrated Ethernet",
+    "mount": "File server",
+    "path": "models/DC01.glb",
+    "bytes": 42964,
+    "triangles": 764,
+    "materials": [
+      "powder",
+      "polymer",
+      "alloy",
+      "rubber",
+      "gold"
+    ],
+    "center": [
+      0,
+      1.4650000166893005,
+      0.1287500262260437
+    ],
+    "fit": [
+      1.5499999523162842,
+      2.9300001001358034,
+      2.6074999570846558
+    ],
+    "collision": "local AABB + mounts.js grips",
+    "connections": [
+      {
+        "port": "DC01:1",
+        "at": [
+          4.26,
+          0.3,
+          -0.3449999999999999
+        ]
+      }
+    ],
+    "fasteners": [],
+    "grip": [
+      0,
+      1.4650000166893005,
+      0.1287500262260437
+    ],
+    "animations": [],
+    "procedure": {
+      "installAfter": [],
+      "removeAfter": [],
+      "rules": "wiring.js / direct.js"
+    },
+    "lod": "shared indexed mesh, optional print and shadow passes",
+    "bounds": {
+      "min": [
+        -0.7749999761581421,
+        -3.33786012163273e-8,
+        -1.1749999523162842
+      ],
+      "max": [
+        0.7749999761581421,
+        2.930000066757202,
+        1.4325000047683716
+      ]
+    },
+    "interactionZone": "equipment footprint + front jack volumes",
+    "animatedBy": "held transform",
+    "materialProperties": {
+      "powder": {
+        "roughness": 0.46,
+        "metalness": 0.35,
+        "opacity": 1
+      },
+      "polymer": {
+        "roughness": 0.53,
+        "metalness": 0.025,
+        "opacity": 1
+      },
+      "alloy": {
+        "roughness": 0.34,
+        "metalness": 0.74,
+        "opacity": 1
+      },
+      "rubber": {
+        "roughness": 0.84,
+        "metalness": 0.02,
+        "opacity": 1
+      },
+      "gold": {
+        "roughness": 0.23,
+        "metalness": 0.85,
+        "opacity": 1
+      }
+    }
+  },
+  "PC01": {
+    "id": "PC01",
+    "name": "Desktop PC",
+    "category": "Network equipment",
+    "mm": [
+      650,
+      410,
+      420
+    ],
+    "purpose": "Run desktop applications",
+    "symptom": "No network service",
+    "interfaceName": "Integrated Ethernet",
+    "mount": "Desktop PC",
+    "path": "models/PC01.glb",
+    "bytes": 76716,
+    "triangles": 1384,
+    "materials": [
+      "powder",
+      "rubber",
+      "polymer",
+      "alloy",
+      "gold"
+    ],
+    "center": [
+      0.0677499771118164,
+      1.1174999456405639,
+      0.06674998998641968
+    ],
+    "fit": [
+      2.3884999752044678,
+      2.2349998989105226,
+      1.6775000095367432
+    ],
+    "collision": "local AABB + mounts.js grips",
+    "connections": [
+      {
+        "port": "PC01:1",
+        "at": [
+          0.14200000000000002,
+          0.22,
+          3.35
+        ]
+      }
+    ],
+    "fasteners": [],
+    "grip": [
+      0.0677499771118164,
+      1.1174999456405639,
+      0.06674998998641968
+    ],
+    "animations": [],
+    "procedure": {
+      "installAfter": [],
+      "removeAfter": [],
+      "rules": "wiring.js / direct.js"
+    },
+    "lod": "shared indexed mesh, optional print and shadow passes",
+    "bounds": {
+      "min": [
+        -1.1265000104904175,
+        -3.814697446813398e-9,
+        -0.7720000147819519
+      ],
+      "max": [
+        1.2619999647140503,
+        2.234999895095825,
+        0.9054999947547913
+      ]
+    },
+    "interactionZone": "equipment footprint + front jack volumes",
+    "animatedBy": "display",
+    "materialProperties": {
+      "powder": {
+        "roughness": 0.46,
+        "metalness": 0.35,
+        "opacity": 1
+      },
+      "rubber": {
+        "roughness": 0.84,
+        "metalness": 0.02,
+        "opacity": 1
+      },
+      "polymer": {
+        "roughness": 0.53,
+        "metalness": 0.025,
+        "opacity": 1
+      },
+      "alloy": {
+        "roughness": 0.34,
+        "metalness": 0.74,
+        "opacity": 1
+      },
+      "gold": {
+        "roughness": 0.23,
+        "metalness": 0.85,
+        "opacity": 1
+      }
+    }
+  },
+  "LT01": {
+    "id": "LT01",
+    "name": "Laptop",
+    "category": "Network equipment",
+    "mm": [
+      350,
+      242,
+      247
+    ],
+    "purpose": "Provide a portable workstation",
+    "symptom": "No link or blank display",
+    "interfaceName": "Integrated Ethernet",
+    "mount": "Laptop",
+    "path": "models/LT01.glb",
+    "bytes": 82112,
+    "triangles": 1592,
+    "materials": [
+      "powder",
+      "rubber",
+      "polymer",
+      "alloy",
+      "gold"
+    ],
+    "center": [
+      0,
+      0.7812499954598024,
+      0.15799999237060547
+    ],
+    "fit": [
+      2.38100004196167,
+      1.5594999880995601,
+      1.4950000047683716
+    ],
+    "collision": "local AABB + mounts.js grips",
+    "connections": [
+      {
+        "port": "LT01:1",
+        "at": [
+          2.7,
+          0.22,
+          3.27
+        ]
+      }
+    ],
+    "fasteners": [],
+    "grip": [
+      0,
+      0.7812499954598024,
+      0.15799999237060547
+    ],
+    "animations": [],
+    "procedure": {
+      "installAfter": [],
+      "removeAfter": [],
+      "rules": "wiring.js / direct.js"
+    },
+    "lod": "shared indexed mesh, optional print and shadow passes",
+    "bounds": {
+      "min": [
+        -1.190500020980835,
+        0.001500001410022378,
+        -0.5895000100135803
+      ],
+      "max": [
+        1.190500020980835,
+        1.5609999895095825,
+        0.9054999947547913
+      ]
+    },
+    "interactionZone": "equipment footprint + front jack volumes",
+    "animatedBy": "display",
+    "materialProperties": {
+      "powder": {
+        "roughness": 0.46,
+        "metalness": 0.35,
+        "opacity": 1
+      },
+      "rubber": {
+        "roughness": 0.84,
+        "metalness": 0.02,
+        "opacity": 1
+      },
+      "polymer": {
+        "roughness": 0.53,
+        "metalness": 0.025,
+        "opacity": 1
+      },
+      "alloy": {
+        "roughness": 0.34,
+        "metalness": 0.74,
+        "opacity": 1
+      },
+      "gold": {
+        "roughness": 0.23,
+        "metalness": 0.85,
+        "opacity": 1
+      }
+    }
+  },
+  "driver": {
+    "id": "driver",
+    "name": "driver",
+    "category": "Bench equipment",
+    "mm": [
+      36,
+      36,
+      214
+    ],
+    "purpose": "Turn retention screws",
+    "symptom": "Slipping tip or damaged head",
+    "interfaceName": "PH2 training driver",
+    "mount": "Bench equipment",
+    "path": "models/driver.glb",
+    "bytes": 19612,
+    "triangles": 768,
+    "materials": [
+      "alloy",
+      "polymer",
+      "powder"
+    ],
+    "center": [
+      0,
+      0.2540000043809414,
+      0.12050008773803711
+    ],
+    "fit": [
+      0.5860000252723694,
+      0.5510000064969063,
+      3.9860000610351562
+    ],
+    "collision": "local AABB + mounts.js grips",
+    "connections": [],
+    "fasteners": [],
+    "grip": [
+      0,
+      0.2540000043809414,
+      0.12050008773803711
+    ],
+    "animations": [],
+    "procedure": {
+      "installAfter": [],
+      "removeAfter": [],
+      "rules": "wiring.js / direct.js"
+    },
+    "lod": "shared indexed mesh, optional print and shadow passes",
+    "bounds": {
+      "min": [
+        -0.2930000126361847,
+        -0.02149999886751175,
+        -1.872499942779541
+      ],
+      "max": [
+        0.2930000126361847,
+        0.5295000076293945,
+        2.1135001182556152
+      ]
+    },
+    "interactionZone": "tool surface",
+    "animatedBy": "held transform",
+    "materialProperties": {
+      "alloy": {
+        "roughness": 0.34,
+        "metalness": 0.74,
+        "opacity": 1
+      },
+      "polymer": {
+        "roughness": 0.53,
+        "metalness": 0.025,
+        "opacity": 1
+      },
+      "powder": {
+        "roughness": 0.46,
+        "metalness": 0.35,
+        "opacity": 1
+      }
+    }
+  },
+  "tweezers": {
+    "id": "tweezers",
+    "name": "tweezers",
+    "category": "Bench equipment",
+    "mm": [
+      12,
+      7,
+      130
+    ],
+    "purpose": "Handle small loose items on the mat",
+    "symptom": "Bent or misaligned tips",
+    "interfaceName": "Precision tips · inspection only",
+    "mount": "Bench equipment",
+    "path": "models/tweezers.glb",
+    "bytes": 8372,
+    "triangles": 240,
+    "materials": [
+      "polymer",
+      "alloy"
+    ],
+    "center": [
+      0,
+      0.14499999769032001,
+      -0.03912210464477539
+    ],
+    "fit": [
+      0.3605593144893646,
+      0.23399999365210533,
+      2.564739465713501
+    ],
+    "collision": "local AABB + mounts.js grips",
+    "connections": [],
+    "fasteners": [],
+    "grip": [
+      0,
+      0.14499999769032001,
+      -0.03912210464477539
+    ],
+    "animations": [],
+    "procedure": {
+      "installAfter": [],
+      "removeAfter": [],
+      "rules": "wiring.js / direct.js"
+    },
+    "lod": "shared indexed mesh, optional print and shadow passes",
+    "bounds": {
+      "min": [
+        -0.1802796572446823,
+        0.02800000086426735,
+        -1.3214918375015259
+      ],
+      "max": [
+        0.1802796572446823,
+        0.2619999945163727,
+        1.243247628211975
+      ]
+    },
+    "interactionZone": "tool surface",
+    "animatedBy": "held transform",
+    "materialProperties": {
+      "polymer": {
+        "roughness": 0.53,
+        "metalness": 0.025,
+        "opacity": 1
+      },
+      "alloy": {
+        "roughness": 0.34,
+        "metalness": 0.74,
+        "opacity": 1
+      }
+    }
+  }
+}

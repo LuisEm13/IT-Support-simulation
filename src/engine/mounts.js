@@ -1,5 +1,6 @@
+import { panelParts, contactAt } from './devices.js'
 import { fit, specs } from './rig.js'
-import { fixtures, owner, portList } from './wiring.js'
+import { fixtures, owner, portList, socket } from './wiring.js'
 export const fasteners = {
   panel: [
     [-5, 2.81, -3.12],
@@ -72,6 +73,7 @@ export const trayScale = {
 }
 export const kit = {
   driver: [-6.16, 0.16, -0.91],
+  tweezers: [-5.63, 0.032, -1.63],
   glass: [-7.57, 0.22, -2.53],
   sponge: [-7.59, 0.17, -0.65],
   ac: [-6.94, 0.25, 2.52],
@@ -137,16 +139,7 @@ export const donePlug = (c, n) => (c.docked?.[n] ? jack(n) : [2.51 + n * 1.52, 0
 export const roomBin = (id) => [7.04, 0.12, -3.49 + Object.keys(fixtures).indexOf(id) * 1.15]
 export const benchLead = (kind) => [-7.04, 0.22, kind === 'custom' ? 1.67 : -1.81]
 export const looseLead = [-6.98, 0.22, 0.03]
-export function socket(r, port) {
-  const id = owner(port),
-    [x, z] = r.placed[id] || fixtures[id][1],
-    [, , n, , depth] = fixtures[id]
-  return [
-    x + (id === 'PC01' ? 1.012 : (Number(port.split(':')[1]) - (n + 1) / 2) * 0.57),
-    id === 'SW01' ? 0.325 : id === 'DC01' ? 0.3 : 0.22,
-    z + depth / 2 + 0.18,
-  ]
-}
+export { socket }
 export const distance = (a, b) => Math.hypot(...a.map((x, i) => x - b[i]))
 export const mark = (name, at, radius = 0.37, motion = 'drop', label = name) => ({
   name,
@@ -271,5 +264,29 @@ export function roomTargets(r, key) {
     ]
   return []
 }
-export const contacts = (w, key) =>
-  w.rig ? rigTargets(w.rig, key) : w.room ? roomTargets(w.room, key) : wireTargets(w.cable, key)
+export function contacts(w, key) {
+  if (w.room && key.startsWith('lead:')) {
+    const kind = key.split(':')[1]
+    return Object.entries(panelParts).flatMap(([id, parts]) =>
+      !w.room.placed[id]
+        ? []
+        : Object.entries(parts)
+            .filter(([key, [name]]) => name === kind && !w.nodes[id].powerState?.[key])
+            .map(([key]) =>
+              mark(
+                id + ':' + key,
+                contactAt(w.room, id, key),
+                0.26,
+                'push',
+                id + ' ' + (key === 'monitorAC' ? 'LCD AC' : kind),
+              ),
+            ),
+    )
+  }
+  if (w.room && key.startsWith('jack:')) {
+    const [, id, part] = key.split(':')
+    const [x, y, z] = contactAt(w.room, id, part)
+    return [mark('out', [x, y, z + 0.85], 0.38, 'drop', 'Pull free')]
+  }
+  return w.rig ? rigTargets(w.rig, key) : w.room ? roomTargets(w.room, key) : wireTargets(w.cable, key)
+}

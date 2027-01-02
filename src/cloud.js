@@ -1,3 +1,4 @@
+import { restoreDevices } from './engine/office'
 import { createClient } from '@supabase/supabase-js'
 import { useState, useEffect, useRef } from 'react'
 import { defaults, labs } from './engine/catalog'
@@ -23,7 +24,7 @@ const initial = () => ({
 const local = (id) => 'labdesk.v1.' + (id || 'guest')
 const read = (id) => {
   try {
-    return JSON.parse(localStorage.getItem(local(id))) || initial()
+    return restoreDevices(JSON.parse(localStorage.getItem(local(id))) || initial())
   } catch {
     return initial()
   }
@@ -89,7 +90,10 @@ async function restore(id) {
     p = check(prefs),
     catalog = check(content)
   if (!p || !catalog.length) throw Error('Missing user profile or training content')
-  const data = row?.state || { ...initial(), created: Date.parse(person.created_at) },
+  const data = (row?.state && restoreDevices(row.state)) || {
+      ...initial(),
+      created: Date.parse(person.created_at),
+    },
     cfg = check(settings)?.config || defaults
   const hidden = Object.keys(labs).filter((k) => !catalog.some((l) => l.lab_id === k))
   const info = await records(id)

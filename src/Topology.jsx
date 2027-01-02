@@ -13,7 +13,7 @@ import {
 import { appliance, linkUp, port, ports } from './engine/ios'
 import { useLab, Button } from './ui'
 import { devices, linked } from './engine/network'
-import { NetworkSettings, Action } from './Controls'
+import { Action } from './Controls'
 import { Grid, Glyph, Popup, point } from './windows/Chrome'
 function TopologyIcon({ kind }) {
   if (kind === 'Switch' || kind === 'Router')
@@ -248,11 +248,7 @@ export default function Topology({ desktop }) {
         </Button>
       </div>
       <Grid head={['Port', 'Peer', 'Link type', 'Mode', 'VLAN', 'Local IP', 'State']} rows={info} />
-      {d.on && (
-        <div className="netfields">
-          <NetworkSettings key={d.id + d.ip} />
-        </div>
-      )}
+
       {menu && (
         <Popup
           at={menu}

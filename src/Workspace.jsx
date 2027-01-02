@@ -1,3 +1,4 @@
+import { DeviceView, Screen, useDeviceClock } from './windows/Device'
 import Walkthrough from './Walkthrough'
 import { resolutionDocumented } from './engine/desk'
 import { Incident } from './Incident'
@@ -85,13 +86,14 @@ function OfficeGuide({ w, target, mode }) {
     </div>
   )
 }
+const PrinterBench = React.lazy(() => import('./physical/Printer'))
 const Workshop3D = React.lazy(() => import('./physical/Workshop3D'))
 function Hint({ text }) {
   return (
     <p>
       {text
         .split(
-          /(ipconfig \/(?:all|renew)|nslookup portal\.example\.com|ping (?:DC01|192\.168\.50\.1|portal\.example\.com)|gpupdate|192\.168\.50\.10)/g,
+          /(ipconfig \/(?:all|renew)|nslookup portal\.example\.com|ping (?:DC01|192\.168\.50\.1|portal\.example\.com)|gpupdate|192\.168\.50\.\d{1,3})/g,
         )
         .map((part, i) => (i % 2 ? <code key={i}>{part}</code> : part))}
     </p>
@@ -110,13 +112,15 @@ export default function Workspace() {
   const [surface, switchTo] = useState(
     w.view?.surface || (desk ? 'incident' : lab === 'topology' ? 'rack' : 'desktop'),
   )
-  const incident = surface === 'incident',
+  const printer = surface === 'printer',
+    incident = surface === 'incident',
     topo = surface === 'topology',
     rack = surface === 'rack'
   const navigate = (surface) => {
     switchTo(surface)
     dispatch('view', { surface })
   }
+  const [exploring, setExploring] = useState(false)
   const [side, panel] = useState(true),
     [menu, show] = useState(false),
     [reset, ask] = useState(false),
@@ -146,6 +150,7 @@ export default function Workspace() {
     if (rect.bottom > bounds.bottom) guide.scrollTop += rect.bottom - bounds.bottom + 10
     else if (rect.top < bounds.top) guide.scrollTop += rect.top - bounds.top - 10
   }, [index, physical])
+  useDeviceClock(w, dispatch, !!result)
   if (result) return <Result />
   const title = office ? 'Virtual office' : desk ? tickets[w.ticket][0] : labs[lab][1]
   const error = toast && (w.errors.at(-1) === toast || toast.startsWith('Claim this'))
@@ -159,7 +164,10 @@ export default function Workspace() {
     panel(true)
   }
   return (
-    <div ref={root} className={'station ' + (side ? 'withguide ' : '') + (expanded ? 'immersive' : '')}>
+    <div
+      ref={root}
+      className={'station ' + (side && !exploring ? 'withguide ' : '') + (expanded ? 'immersive' : '')}
+    >
       <div className="labnav">
         <button className="labbrand" aria-label="Lab menu" onClick={() => show(!menu)}>
           <img src={import.meta.env.BASE_URL + 'logo.svg'} alt="" />
@@ -188,7 +196,7 @@ export default function Workspace() {
                 return (
                   <button
                     key={n.id}
-                    className={!incident && !topo && !rack && d === n ? 'active' : ''}
+                    className={!printer && !incident && !topo && !rack && d === n ? 'active' : ''}
                     title={n.host + ' · ' + n.ip}
                     onClick={() => target(n.id)}
                   >
@@ -207,6 +215,11 @@ export default function Workspace() {
               <Network size={16} />
               Topology
             </button>
+            {(office || (desk && w.ticket === 'printer')) && (
+              <button className={printer ? 'active' : ''} onClick={() => navigate('printer')}>
+                PR01
+              </button>
+            )}
             <button className={rack ? 'active' : ''} onClick={() => navigate('rack')}>
               <Server size={16} />
               Rack view
@@ -305,7 +318,8 @@ export default function Workspace() {
         <div className="surface">
           {physical ? (
             <React.Suspense fallback={<div className="center">Preparing the 3D workbench…</div>}>
-              <Workshop3D guide={mode === 'Guided' || hint} />
+              {w.screen && <DeviceView />}
+              <Workshop3D setExploring={setExploring} guide={mode === 'Guided' || hint} />
             </React.Suspense>
           ) : work ? (
             <div className="center">
@@ -315,9 +329,14 @@ export default function Workspace() {
           ) : (
             <>
               {incident && <Incident remote={() => target('PC01')} notice={error ? '' : toast} />}
+              {printer && (
+                <React.Suspense fallback={<div className="center">Preparing printer…</div>}>
+                  <PrinterBench />
+                </React.Suspense>
+              )}
               {rack && <Rack desktop={target} />}
               {topo && <Topology desktop={() => navigate('desktop')} />}
-              <div className="deviceframe" hidden={topo || incident || rack}>
+              <div className="deviceframe" hidden={printer || topo || incident || rack}>
                 {net ? (
                   <div className="appliance">
                     <div className="line">
@@ -329,8 +348,10 @@ export default function Workspace() {
                     </div>
                     {d.on && <Console key={d.id} shell="IOS" />}
                   </div>
+                ) : d.powerState ? (
+                  <Screen key={d.id} visible={!printer && !topo && !incident && !rack} />
                 ) : (
-                  <Desktop key={w.device + d.on} visible={!topo && !incident && !rack} />
+                  <Desktop key={w.device + d.on} visible={!printer && !topo && !incident && !rack} />
                 )}
               </div>
             </>
@@ -357,7 +378,7 @@ export default function Workspace() {
               </button>
             ))}
         </div>
-        {side && !expanded && (
+        {side && !expanded && !exploring && (
           <aside className="labguide">
             {office ? (
               <OfficeGuide {...{ w, target, mode }} />
@@ -419,7 +440,11 @@ export default function Workspace() {
                           <b>Work order</b>
                           {w.room ? (
                             <>
-                              <div>PC01 · 192.168.50.100/24 · VLAN 1</div>
+                              <div>PC01 · 192.168.50.100/24 · access VLAN 1</div>
+                              <div>
+                                Gateway .1 · DNS .10 · Verify all four peers and portal.example.com DNS
+                                on PC01. Save a .txt record of IP, gateway, DNS and VLAN.
+                              </div>
                               {patchPlan.map((pair) => (
                                 <div key={pair[0]}>{pair.map(portName).join(' ↔ ')}</div>
                               ))}

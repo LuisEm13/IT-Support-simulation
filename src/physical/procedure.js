@@ -1,3 +1,4 @@
+import { nextControl } from '../engine/devices.js'
 import { nextPart, specs, screwCount } from '../engine/rig.js'
 import { plan, connected, label, fixtures, reference, tools } from '../engine/wiring.js'
 import { activeEnd, clipCount, unlocked, studMask, screwMask, slotsOf } from '../engine/mounts.js'
@@ -29,7 +30,12 @@ export function taskFor(w) {
           ? 'Pull the mains plug left, away from the case.'
           : 'Drag the AC plug to the power inlet on the left.',
       )
-    if (r.live) return cue(null, null, 'Check the POST report and select the NVMe system drive.')
+    if (r.live)
+      return cue(
+        null,
+        null,
+        'Click the bench display. Press F2 during POST, check RAM and select the NVMe system drive.',
+      )
     if (r.panel) {
       if (r.screws.panel !== (r.closed ? 2 : 0)) return screw(r, 'panel', !r.closed)
       return cue('panel', 'panel', 'Pull the cover down to the rack below the chassis.')
@@ -105,7 +111,7 @@ export function taskFor(w) {
     const id = Object.keys(fixtures).find((k) => !w.room.placed[k])
     if (id) return cue(id, id, 'Drag ' + id + ' from the right shelf onto its marked footprint.')
     const pair = plan.find((p) => !connected(w.room, p))
-    if (!pair) return cue(null, null, 'Configure PC01 and test the four destinations.')
+    if (!pair) return nextControl(w)
     const loose = w.room.partial,
       goal = loose ? plan.find((p) => p.includes(loose.a))?.find((p) => p !== loose.a) : pair[0]
     return cue(
@@ -188,7 +194,10 @@ export function taskFor(w) {
 export function title(key) {
   if (!key) return ''
   const [kind, v] = key.split(':')
+  if (kind === 'bolt') return specs[v][0] + ' · screw'
   if (kind === 'wire') return wireNames[v]
+  if (['lead', 'panel', 'jack'].includes(kind) && key.includes(':'))
+    return key.split(':').slice(1).join(' · ')
   if (kind === 'connected') return label(key.slice(10))
   if (kind === 'clip') return specs[v][0] + ' · retention clip'
   return (
@@ -197,6 +206,7 @@ export function title(key) {
     fixtures[key]?.[0] ||
     {
       driver: 'Phillips screwdriver',
+      tweezers: 'Precision tweezers',
       ac: 'AC plug',
       glass: 'Inspection lens',
       switch: 'Power switch',

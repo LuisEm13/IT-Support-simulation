@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LabDesk · 3D workshop review</title>
+<style>
+*{box-sizing:border-box}body{font:15px/1.55 system-ui,sans-serif;margin:0 auto;color:#19283b;background:#f3f5f7;max-width:1660px;padding:24px 4vw}header{border-bottom:1px solid #cbd3db;padding:14px 0 20px}h1,h2,p{margin:0 0 10px}h1{font-size:clamp(24px,4vw,42px);letter-spacing:-.04em}h2{font-size:20px;letter-spacing:-.02em;color:#25394d}small{font-weight:750;text-transform:uppercase;color:#10675d;letter-spacing:.14em}nav{display:flex;gap:6px;flex-wrap:wrap;margin:15px 0}button{font:inherit;font-size:14px;background:#fff;border-radius:6px;border:1px solid #cbd3db;padding:6px 12px;color:#1a3345;cursor:pointer}button[aria-pressed=true]{background:#15334c;color:#fff;border-color:#15334c}article{margin-top:26px}section{display:grid;grid-template-columns:1fr 1fr;gap:15px}a{color:inherit;text-decoration:none}img{width:100%;display:block;border-radius:7px;box-shadow:0 2px 9px #191f2920}figcaption{font-size:12px;color:#536478;font-weight:600;margin-bottom:7px}a:hover img{outline:3px solid #118775}footer{margin:28px 0;color:#525f6f}footer a{text-decoration:underline}@media(max-width:720px){section{grid-template-columns:1fr}}@media print{nav{display:none}article{break-inside:avoid}}
+</style>
+<header><small>LabDesk &nbsp; / &nbsp; Engineering review</small>
+<h1>Inside the 3D workshop</h1>
+<p>Guided sessions in Microsoft Edge. Select a capture to open its original resolution. Additional angles appear below each comparison.</p>
+<nav aria-label="Filter captures"></nav></header>
+<main></main>
+<footer>Original procedural LabDesk models. The complete test notes and limitations are in the <a href="README.md">verification report</a>.</footer>
+<script>
+const comparisons=[
+ ['Hardware Assembly','hardware-assembly','Workbench'],
+ ['Hardware Assembly','hardware-assembly-inspect','Inspection · panel before, driver after'],
+ ['Hardware Assembly','press-ram','DIMM insertion'],
+ ['Hardware Assembly','assembled','Installed components'],
+ ['Hardware Assembly','post','POST and boot device'],
+ ['PC Disassembly','pc-disassembly','Workbench'],
+ ['PC Disassembly','pc-disassembly-inspect','Inspection · panel before, motherboard after'],
+ ['PC Disassembly','internal','Panel removed'],
+ ['PC Disassembly','exploded','Exploded assembly'],
+ ['PC Disassembly','tray','Parts recovered and checked'],
+ ['LAN Crimping','lan-crimping','Workbench'],
+ ['LAN Crimping','lan-crimping-inspect','Cable inspection'],
+ ['LAN Crimping','wires','Conductor order'],
+ ['LAN Crimping','tester3','Continuity test'],
+ ['LAN Crimping','tablet3','Practice · tablet'],
+ ['Network Installation','network-installation','Workbench'],
+ ['Network Installation','network-installation-inspect','Switch inspection'],
+ ['Network Installation','patched','Connectivity results'],
+]
+const extra={'Hardware Assembly':[['detail','Internal view']],'PC Disassembly':[['power-switch','Short press']],'LAN Crimping':[['crimp','Contact insertion']],'Network Installation':[['plug-in','Plug insertion'],['installed','Connected equipment']]}
+const filters=['All',...Object.keys(extra)]
+function capture(title,file,dir){
+ const a=document.createElement('a'),label=document.createElement('figcaption'),img=document.createElement('img')
+ a.href=img.src=dir+'/'+file+'.jpg'
+ label.textContent=img.alt=title
+ a.append(label,img)
+ return a
+}
+for(const lab of Object.keys(extra)){
+ for(const [group,file,title] of comparisons.filter(row=>row[0]===lab)){
+  const article=document.createElement('article'),h=document.createElement('h2'),grid=document.createElement('section')
+  article.dataset.group=group;article.id=file
+  h.textContent=group+' · '+title
+  grid.append(capture('Before · 8625f89',file,'before'),capture('After · local build',file,'after'))
+  article.append(h,grid);document.querySelector('main').append(article)
+ }
+ const more=document.createElement('article'),row=document.createElement('section')
+ more.dataset.group=lab;more.append(row)
+ for(const [file,label] of extra[lab])row.append(capture('After · '+label,file,'after'))
+ document.querySelector('main').append(more)
+}
+for(const name of filters){
+ const b=document.createElement('button')
+ b.textContent=name
+ b.onclick=()=>{
+   for(const el of document.querySelectorAll('article'))el.hidden=name!=='All'&&name!==el.dataset.group
+   for(const btn of document.querySelectorAll('nav button'))btn.setAttribute('aria-pressed',String(b===btn))
+ }
+ document.querySelector('nav').append(b)
+}
+document.querySelector('nav button').click()
+</script>
+</html>

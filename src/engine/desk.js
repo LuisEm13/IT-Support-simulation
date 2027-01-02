@@ -1,3 +1,4 @@
+import { printerStatus } from './peripherals.js'
 import { tickets } from './catalog.js'
 import { SITE, probe, serviceOn, reachable, access, linked, domainOK, internet } from './network.js'
 export const targets = { Critical: 1, High: 4, Medium: 8, Low: 24 }
@@ -98,7 +99,7 @@ export function solved(w) {
         w.users.some((u) => u.name === 'mia' && !u.locked && !u.disabled)
       )
     case 'printer':
-      return !!(d.spool && !d.queue && e.print && reachable(w, d, dc))
+      return !!(printerStatus(w) === 'Ready' && d.spool && !d.queue && e.print && reachable(w, d, dc))
     case 'dhcp':
       return !!(
         d.auto &&
@@ -134,8 +135,9 @@ export function investigated(w) {
   return !!{
     dns: e.config && e.diagnosed && (!w.version || e.gateway),
     login: e.config && e.dcPing && e.Directory,
-    printer: e.Printers && e.dcPing && e.Services,
-    dhcp: e.config && e['Network Settings'] && e['Server Manager'],
+    printer: (w.version >= 2 ? e.printerPanel : e.Printers) && e.dcPing && e.Services,
+    dhcp:
+      e.config && (w.version >= 2 ? w.nodes.PC01.auto : e['Network Settings']) && e['Server Manager'],
     cable: e.config,
     software: e.Settings,
     windows: e.Services,

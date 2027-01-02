@@ -1,0 +1,15 @@
+{
+  "name": "hardware-assembly",
+  "load": 3936,
+  "version": "159.0.4402.78",
+  "ms": 3006,
+  "rendered": 179,
+  "fps": 59.55,
+  "calls": 427,
+  "triangles": 110319,
+  "pixels": [
+    1094,
+    723
+  ],
+  "renderer": "ANGLE (Intel, Intel(R) UHD Graphics 620 (0x00003EA0) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+}

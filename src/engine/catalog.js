@@ -123,7 +123,7 @@ export const tickets = {
     'My document has been waiting in the queue all morning.',
     'Stopped print spooler',
     'The printer on DC01 is on. My jobs stay pending.',
-    'Ping DC01. Inspect Printers, restart Print Spooler under Services and print a test page.',
+    'Use PR01 to inspect the LCD, power, paper and LAN. Ping DC01. In Windows inspect Printers, restart Print Spooler under Services and print a test page.',
   ],
   dhcp: [
     'No address after restart',
@@ -159,7 +159,7 @@ export const tickets = {
     'I cannot open the invoice PDF on my new PC.',
     'PDF reader missing',
     'I don’t see a PDF app under installed apps.',
-    'Inspect installed apps in Settings → Apps, install PDF Reader and open Invoice.pdf in Explorer.',
+    'Inspect installed apps in Settings → Apps, run PDF Reader Setup and open Invoice.pdf in Explorer.',
   ],
   windows: [
     'Windows updates paused',
@@ -171,7 +171,7 @@ export const tickets = {
     'I need the pending update before I can use payroll.',
     'Disabled update service',
     'The update service did not start after reboot.',
-    'Inspect Services, enable Windows Update and install updates in Settings → Windows Update.',
+    'In Services select Refresh services, enable Windows Update and install updates in Settings → Windows Update.',
   ],
   gateway: [
     'External sites unavailable',
@@ -207,7 +207,7 @@ export const tickets = {
     'I opened a file from a suspicious message. Please help.',
     'Malicious attachment',
     'The sender’s address looked off. Security flagged an executable.',
-    'Inspect Event Viewer. In Windows Security run a quick scan, isolate the host, quarantine the file, and reconnect.',
+    'Select alert 1116 in Event Viewer → Security. In Windows Security run a quick scan, isolate the host, quarantine the file, and reconnect.',
   ],
 }
 export const ticketNo = (k) => 'HD-' + (1048 - Object.keys(tickets).indexOf(k))

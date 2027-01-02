@@ -33,18 +33,18 @@ import { apps, titles, Glyph, Popup, point, Dialog, serverApps } from './windows
 import { useLab } from './ui'
 import { Action } from './Controls'
 import { Setup } from './windows/Setup'
-import { linked } from './engine/network'
+import { linked, wireless } from './engine/network'
 import { prompt } from './engine/ios'
 import { fileSystem } from './engine/system'
 import { Explorer } from './windows/Explorer'
 import { Management } from './windows/Management'
 import { Client } from './windows/Client'
-export function Console({ shell }) {
+export function Console({ shell, end, remote }) {
   const {
       session: { w },
       dispatch,
     } = useLab(),
-    d = w.nodes[w.device],
+    d = w.nodes[remote || w.device],
     [line, set] = useState(''),
     ref = useRef(null),
     [cursor, move] = useState(0)
@@ -59,6 +59,12 @@ export function Console({ shell }) {
       ? d.account + '@' + d.host + ':~$ '
       : (ps ? 'PS ' : '') + (d.cwd || 'C:\\Users\\' + (d.login || d.account)) + '>'
   const last = history.at(-1)
+  const [waiting, delay] = useState(false)
+  useEffect(() => {
+    if (!waiting) return
+    const timer = setTimeout(() => delay(false), 150)
+    return () => clearTimeout(timer)
+  }, [waiting, last?.line])
   const colored = (value) =>
     ps
       ? value.split(/(\s+)/g).map((v, i) => (
@@ -71,12 +77,12 @@ export function Console({ shell }) {
         ))
       : value
   useEffect(() => {
-    if (ref.current.offsetWidth) {
+    if (ref.current?.offsetWidth) {
       ref.current.focus({ preventScroll: true })
       ref.current.parentElement.parentElement.scrollTop =
         ref.current.parentElement.parentElement.scrollHeight
     }
-  }, [history.length, last?.line])
+  }, [history.length, last?.line, waiting])
   const banner = ios
     ? 'Console line 0 · ' + d.kind + ' IOS simulator\nType ? for commands.'
     : ps
@@ -112,7 +118,7 @@ export function Console({ shell }) {
                 ps && /CategoryInfo|Cannot find|Unable to contact/.test(row.output) ? 'psError' : ''
               }
             >
-              {row.output}
+              {waiting && i === history.length - 1 ? '…' : row.output}
             </span>
             {row.output ? '\n\n' : ''}
           </React.Fragment>
@@ -121,7 +127,13 @@ export function Console({ shell }) {
       <form
         onSubmit={(e) => {
           e.preventDefault()
-          if (line.trim()) dispatch(ios ? 'ios' : 'command', { line, shell, prefix })
+          if (line.trim().toLowerCase() === 'exit' && !ios) {
+            end?.(shell)
+            return
+          }
+          delay(/^(ping|tracert|nslookup|test-connection|resolve-dnsname) /i.test(line))
+          if (line.trim())
+            dispatch(remote ? 'remoteIOS' : ios ? 'ios' : 'command', { line, shell, prefix, id: remote })
           set('')
           move(0)
         }}
@@ -132,10 +144,50 @@ export function Console({ shell }) {
           autoFocus
           aria-label="Command line"
           autoComplete="off"
-          spellCheck="false"
+          spellCheck={false}
           value={line}
           onChange={(e) => set(e.target.value)}
           onKeyDown={(e) => {
+            if (e.key === 'Tab' && line) {
+              const commands = ios
+                ? [
+                    'show interfaces',
+                    'show vlan brief',
+                    'configure terminal',
+                    'copy running-config startup-config',
+                    'switchport access vlan ',
+                    'enable',
+                    'interface gi0/',
+                  ]
+                : [
+                    'ipconfig /all',
+                    'ipconfig /renew',
+                    'ipconfig /release',
+                    'ipconfig /flushdns',
+                    'Get-NetAdapter',
+                    'Get-NetIPAddress',
+                    'Get-NetIPConfiguration',
+                    'Get-Service',
+                    'Test-Connection ',
+                    'Set-DnsClientServerAddress ',
+                    'New-NetIPAddress ',
+                    'hostname',
+                    'whoami',
+                    'nslookup ',
+                    'tracert ',
+                    'route print',
+                    'systeminfo',
+                    'tasklist',
+                    'taskkill',
+                    'shutdown',
+                    'ping ',
+                  ]
+              const value = commands.find((x) => x.toLowerCase().startsWith(line.toLowerCase()))
+              if (value) {
+                e.preventDefault()
+                set(value)
+              }
+            }
             if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
               e.preventDefault()
               const i = Math.max(0, Math.min(history.length, cursor + (e.key === 'ArrowUp' ? 1 : -1)))
@@ -144,7 +196,7 @@ export function Console({ shell }) {
             }
             if (e.ctrlKey && e.key === 'z' && ios) {
               e.preventDefault()
-              dispatch('ios', { line: 'end' })
+              dispatch(remote ? 'remoteIOS' : 'ios', { line: 'end', id: remote })
             }
           }}
         />
@@ -157,7 +209,7 @@ function Application({ name, open, initial, end }) {
       session: { w },
     } = useLab(),
     d = w.nodes[w.device]
-  if (['Command Prompt', 'PowerShell'].includes(name)) return <Console shell={name} />
+  if (['Command Prompt', 'PowerShell'].includes(name)) return <Console shell={name} end={end} />
   if (['This PC', 'Recycle Bin', 'File Explorer'].includes(name))
     return <Explorer key={initial?.serial} initial={initial?.page || name} open={open} />
   if (serverApps.includes(name) || (name === 'Directory' && d.kind === 'Server'))
@@ -165,7 +217,8 @@ function Application({ name, open, initial, end }) {
   return <Client key={initial?.serial} name={name} open={open} initial={initial?.page} end={end} />
 }
 function Window({ name, idx, active, focus, hide, close, open, initial, end }) {
-  const [size, change] = useState(null),
+  const [savedSize, saveSize] = usePanel('bounds-' + name, null)
+  const [size, change] = useState(savedSize),
     [max, toggle] = usePanel('maximize-' + name, false),
     [menu, show] = useState(null),
     el = useRef(null),
@@ -217,8 +270,12 @@ function Window({ name, idx, active, focus, hide, close, open, initial, end }) {
     )
   }
   useEffect(() => {
-    const ro = new ResizeObserver(() => {
-      change(null)
+    const ro = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect
+      if (width && height)
+        change((old) =>
+          old && (old.left + old.width > width + 1 || old.top + old.height > height) ? null : old,
+        )
     })
     ro.observe(el.current.closest('.desktop'))
     return () => ro.disconnect()
@@ -226,7 +283,25 @@ function Window({ name, idx, active, focus, hide, close, open, initial, end }) {
   useEffect(() => {
     if (active && shell) el.current.querySelector('input')?.focus({ preventScroll: true })
   }, [active])
-  const pointer = { onPointerMove: move, onLostPointerCapture: () => (drag.current = null) }
+  const pointer = {
+    onPointerMove: move,
+    onLostPointerCapture: () => {
+      if (drag.current) saveSize(size)
+      drag.current = null
+    },
+  }
+  const snap = (right) => {
+    const rect = el.current.closest('.desktop').getBoundingClientRect()
+    const box = {
+      left: right ? rect.width / 2 : 0,
+      width: rect.width / 2,
+      top: 0,
+      height: rect.height - 48,
+    }
+    toggle(false)
+    change(box)
+    saveSize(box)
+  }
   return (
     <div
       className={
@@ -252,7 +327,19 @@ function Window({ name, idx, active, focus, hide, close, open, initial, end }) {
         onContextMenu={(e) => show(point(e))}
       >
         <Glyph name={name} size={16} />
-        <strong>{title}</strong>
+        <strong>
+          {name === 'PowerShell' && d.elevated ? 'Administrator · ' : ''}
+          {title}
+        </strong>
+        {name === 'PowerShell' && !d.elevated && (
+          <button
+            style={{ width: 'auto', padding: '0 10px' }}
+            title="Run as administrator"
+            onClick={() => open('Elevation')}
+          >
+            Run as administrator
+          </button>
+        )}
         <button aria-label={'Minimize ' + name} onClick={hide}>
           <Minus size={14} />
         </button>
@@ -280,6 +367,8 @@ function Window({ name, idx, active, focus, hide, close, open, initial, end }) {
           onClose={() => show(null)}
           items={[
             [max ? 'Restore' : 'Maximize', () => toggle(!max), Square],
+            ['Snap left', () => snap(false), Square],
+            ['Snap right', () => snap(true), Square],
             ['Minimize', hide, Minus],
             ['Close', close, X],
           ]}
@@ -300,7 +389,7 @@ function Tray({ show, menu, pref, toggle, open }) {
     const timer = setInterval(() => set(new Date()), 15000)
     return () => clearInterval(timer)
   }, [])
-  const Net = linked(w, d) ? (p.wifi ? Wifi : Monitor) : WifiOff,
+  const Net = wireless(w, d) ? Wifi : linked(w, d) ? Monitor : WifiOff,
     Volume = p.sound === 0 ? VolumeX : Volume2
   const time = now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: !p.h24 })
   return (
@@ -311,7 +400,16 @@ function Tray({ show, menu, pref, toggle, open }) {
       <button
         className="quickbtn"
         aria-label="Quick Settings"
-        title={(p.wifi ? 'Wi-Fi' : 'Ethernet') + ' · Volume ' + (p.sound ?? 60) + '%'}
+        title={
+          (wireless(w, d)
+            ? 'Wi-Fi · ' + d.ssid
+            : linked(w, d)
+              ? 'Ethernet connected'
+              : 'Ethernet disconnected') +
+          ' · Volume ' +
+          (p.sound ?? 60) +
+          '%'
+        }
         onClick={() => toggle('quick')}
       >
         <Net />
@@ -339,7 +437,7 @@ function Tray({ show, menu, pref, toggle, open }) {
         <div className="flyout quickpanel">
           <div>
             {[
-              ['Wi-Fi', Wifi, p.wifi, () => pref('wifi', !p.wifi)],
+              ...(d.kind === 'Laptop' ? [['Wi-Fi', Wifi, p.wifi, () => pref('wifi', !p.wifi)]] : []),
               ['Bluetooth', Bluetooth, p.bluetooth, () => pref('bluetooth', !p.bluetooth)],
               ['Ethernet', Monitor, d.adapter, () => dispatch('adapter')],
               ['Battery saver', BatteryCharging, p.saver, () => pref('saver', !p.saver)],
@@ -429,6 +527,9 @@ export default function Desktop({ visible: desktopVisible }) {
     [q, search] = useState(''),
     [initial, init] = usePanel('launch', {}),
     [revision, refresh] = useState(0)
+  useEffect(() => {
+    if (d.running && windows.some((x) => !d.running.includes(x))) set(d.running)
+  }, [d.running?.join('|')])
   const pref = (name, value) => dispatch('pref', { name, value })
   const toggle = (k) => {
     search('')
@@ -437,11 +538,18 @@ export default function Desktop({ visible: desktopVisible }) {
   const visible = windows.filter((name) => !hidden.includes(name)),
     active = visible.at(-1)
   const focus = (name) => {
+    if (windows.includes(name) && name !== windows.at(-1))
+      dispatch('running', { names: [...windows.filter((k) => k !== name), name] })
     set((items) => [...items.filter((k) => k !== name), name])
     hide((h) => h.filter((k) => k !== name))
     show('')
   }
   function open(name, page) {
+    if (name === 'Run' || name === 'Elevation') {
+      show('')
+      ask(name)
+      return
+    }
     if (page) init((v) => ({ ...v, [name]: { page, serial: Date.now() } }))
     dispatch('inspect', { name, page, running: [...new Set([...windows, name])] })
     focus(name)
@@ -513,6 +621,10 @@ export default function Desktop({ visible: desktopVisible }) {
     if (!desktopVisible || !d.on || !d.os) return
     function key(e) {
       if (e.target.closest?.('[role="dialog"]')) return
+      if ((e.metaKey || e.altKey) && e.key.toLowerCase() === 'r') {
+        e.preventDefault()
+        open('Run')
+      }
       if (e.key === 'Escape') {
         show('')
         pop(null)
@@ -673,7 +785,14 @@ export default function Desktop({ visible: desktopVisible }) {
               <UserRound size={20} />
               {d.login || d.account}
             </button>
-            <button title="Shut down" onClick={() => ask('Shut down')}>
+            <button onClick={() => open('Run')}>Run</button>
+            <button onClick={() => dispatch('device', { id: d.id, op: 'lock' })}>Lock</button>
+            <button
+              onClick={() => dispatch('command', { line: 'shutdown /r /t 0', shell: 'Command Prompt' })}
+            >
+              Restart
+            </button>
+            <button title="Shut down" aria-label="Shut down" onClick={() => ask('Shut down')}>
               <Power size={17} />
             </button>
           </footer>
@@ -681,7 +800,17 @@ export default function Desktop({ visible: desktopVisible }) {
       )}
       <div className="taskbar">
         <div className="taskcenter">
-          <button aria-label="Start menu" onClick={() => toggle('start')}>
+          <button
+            onContextMenu={(e) =>
+              context(e, [
+                ['Run', () => open('Run')],
+                ['Settings', () => open('Settings')],
+                ['Device Manager', () => open('Device Manager')],
+              ])
+            }
+            aria-label="Start menu"
+            onClick={() => toggle('start')}
+          >
             <span className="winlogo" />
           </button>
           <button className="tasksearch" aria-label="Search" onClick={() => toggle('search')}>
@@ -715,7 +844,49 @@ export default function Desktop({ visible: desktopVisible }) {
       </div>
       {popup && <Popup {...popup} onClose={() => pop(null)} />}
       {dialog &&
-        (['file', 'folder'].includes(dialog) ? (
+        (dialog === 'Run' ? (
+          <Dialog
+            title="Run"
+            fields={[['name', 'Open', '']]}
+            cancel={() => ask('')}
+            save={({ name }) => {
+              const value = name.trim().toLowerCase()
+              const target = {
+                'ncpa.cpl': 'Network Settings',
+                control: 'Control Panel',
+                cmd: 'Command Prompt',
+                powershell: 'PowerShell',
+                'services.msc': 'Services',
+                'devmgmt.msc': 'Device Manager',
+                taskmgr: 'Task Manager',
+                'eventvwr.msc': 'Event Viewer',
+                'diskmgmt.msc': 'Disk Management',
+                explorer: 'File Explorer',
+                'ms-settings:': 'Settings',
+              }[value.replace(/\.exe$/, '')]
+              if (typeof target !== 'string') {
+                ask('Unavailable')
+                return false
+              }
+              open(target, value === 'ncpa.cpl' ? 'connections' : undefined)
+            }}
+          >
+            Enter the name of a simulated Windows program.
+          </Dialog>
+        ) : dialog === 'Unavailable' ? (
+          <Dialog title="Run" cancel={() => ask('')}>
+            Windows cannot find this application in the lab.
+          </Dialog>
+        ) : dialog === 'Elevation' ? (
+          <Dialog
+            title="User Account Control"
+            cancel={() => ask('')}
+            label="Yes"
+            save={() => dispatch('elevate', { value: true })}
+          >
+            Allow Windows PowerShell to make changes to this simulated device?
+          </Dialog>
+        ) : ['file', 'folder'].includes(dialog) ? (
           <Dialog
             title={'New ' + dialog}
             fields={[['name', 'Name', dialog === 'folder' ? 'New folder' : 'New Text Document.txt']]}

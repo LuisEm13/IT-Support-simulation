@@ -40,6 +40,7 @@ export const apps = {
   'File Explorer': Folder,
   'Network Settings': Network,
   'Web Browser': Globe,
+  'SSH Terminal': SquareTerminal,
   'Command Prompt': Terminal,
   PowerShell: SquareTerminal,
   Settings,

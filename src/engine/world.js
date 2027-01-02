@@ -1,9 +1,19 @@
-import { browse } from './browser.js'
+import { printerControl, printerStatus, printerDefaults, installer } from './peripherals.js'
+import { browse, administer, tabs } from './browser.js'
 import { install } from './setup.js'
 import { changePatch, rackAction, inspectRack } from './infrastructure.js'
 import { manipulate } from './direct.js'
 import { prepareRig, rigAction } from './rig.js'
-import { prepareRoom, roomAction, terminate } from './wiring.js'
+import {
+  deviceAction,
+  operating,
+  signal,
+  signature,
+  verification,
+  stageDevices,
+  transition,
+} from './devices.js'
+import { prepareRoom, terminate } from './wiring.js'
 import { ios, prompt, rememberPorts, appliance } from './ios.js'
 import { administrative, logEvent, fileAction, fileSystem } from './system.js'
 import { configServices } from './services.js'
@@ -18,6 +28,7 @@ import {
 } from './desk.js'
 export { solved, investigated } from './desk.js'
 import {
+  addressError,
   machine,
   LAN,
   SITE,
@@ -164,7 +175,10 @@ const properName = (s) => typeof s === 'string' && /^[\w-][\w -]{0,30}$/.test(s)
 export function act(w, type, p = {}) {
   const s = w.support
   if (w.lab === 'desk') {
-    if (!['view', 'use', 'running', 'inspect'].includes(type)) {
+    if (
+      !(type === 'device' && p.op === 'tick') &&
+      !['view', 'use', 'running', 'inspect'].includes(type)
+    ) {
       if (s.closed && type !== 'reopen')
         return 'This incident is closed. Reopen it before making changes.'
       if (s.escalated && type !== 'claim')
@@ -181,13 +195,27 @@ export function act(w, type, p = {}) {
   }
   const before = w.errors.length,
     d = w.nodes[w.device]
+  if (w.room && !w.nodes.PC01.powerState) stageDevices(w, true)
+  const beforeNetwork = w.room && signature(w)
+  if (w.rig && !w.nodes.PC01.powerState)
+    w.nodes.PC01.powerState = {
+      phase: w.rig.live ? (w.rig.down || w.rig.bios ? 'running' : 'boot failed') : 'off',
+    }
   const msg = perform(w, type, p),
     error = w.errors.length > before
+  if (w.room) verification(w, error ? 'error' : type, p, beforeNetwork)
   if (w.lab === 'desk') {
     invalidateVerification(w)
-    if (!error && type === 'power' && d.id === 'PC01' && d.on) {
+    if (
+      !error &&
+      ((type === 'power' && d.id === 'PC01' && d.on) ||
+        (type === 'device' &&
+          p.op === 'tick' &&
+          w.nodes.PC01.powerState?.phase === 'locked' &&
+          w.nodes.PC01.pendingRestart))
+    ) {
       s.restarts = (s.restarts || 0) + 1
-      d.pendingRestart = false
+      w.nodes.PC01.pendingRestart = false
     }
     // Customer memory records visible actions, never commands, usernames or private notes.
     if (
@@ -256,10 +284,59 @@ function perform(w, type, p = {}) {
     )
   )
     return fail('Physical interaction required. Grab the object in the 3D workspace.')
+  if (type === 'printer' && !physical) return printerControl(w, p.op, fail)
+  if (type === 'device') {
+    if (p.op === 'tick' || p.op === 'back' || w.room || w.rig) return deviceAction(w, p, fail)
+    if (p.id !== d.id) return fail('Select the device first.')
+    if (p.op === 'power' && w.rack?.ups === false && (d.kind === 'Server' || appliance(d)))
+      return fail('Restore UPS output.')
+    if (['lock', 'sleep'].includes(p.op) && d.os && d.on && !appliance(d))
+      d.powerState ??= { ac: true, phase: 'running', user: d.login || d.account }
+    return deviceAction(w, p, fail)
+  }
+  if (w.rig && !['view', 'shop'].includes(type) && (w.screen !== d.id || !operating(d)))
+    return fail('Use the bench monitor after startup.')
+  if (
+    !physical &&
+    d.powerState &&
+    !operating(d) &&
+    ![
+      'view',
+      'use',
+      'power',
+      'rack',
+      'rackInspect',
+      'link',
+      'add',
+      'claim',
+      'triage',
+      'classify',
+      'chat',
+      'resolutionNote',
+      'notes',
+      'cause',
+      'reopen',
+      'escalate',
+      'close',
+    ].includes(type)
+  )
+    return fail('Start the device and sign in first.')
+  if (!physical && !d.on && ['network', 'command', 'adapter', 'inspect', 'browse', 'ios'].includes(type))
+    return fail('Power on the device first.')
+  if (w.room && !['view', 'shop'].includes(type)) {
+    if (
+      w.screen !== d.id ||
+      !operating(d) ||
+      (appliance(d)
+        ? !d.powerState?.serial || !d.powerState.authorized || type !== 'ios'
+        : signal(w, d.id) !== 'running')
+    )
+      return fail('Use the powered device and sign in first.')
+    if (['use', 'add', 'link', 'route', 'rack', 'connect'].includes(type))
+      return fail('Use the bench connections.')
+  }
   if (type === 'shop') {
     if (physical && p.op === 'gesture') msg = manipulate(w, p, fail)
-    else if (w.rig && p.op === 'bios') msg = rigAction(w, p, fail)
-    else if (w.room && ['configure', 'test'].includes(p.op)) msg = roomAction(w, p, fail)
     else if (w.cable.physical && ['standard', 'fault'].includes(p.op)) msg = terminate(w, p, fail)
     else return fail('Physical interaction required. Grab the object in the 3D workspace.')
     if (msg && msg !== w.errors.at(-1)) w.logs.unshift(msg)
@@ -282,6 +359,12 @@ function perform(w, type, p = {}) {
   const handled = administrative(w, d, type, p, fail)
   if (handled !== undefined) return handled
   switch (type) {
+    case 'tabs':
+      return tabs(d, p, fail)
+    case 'adminDevice':
+      return administer(w, d, p, fail)
+    case 'remoteIOS':
+      return administer(w, d, { ...p, op: 'line' }, fail)
     case 'browse':
       return browse(w, d, p, fail)
     case 'firewallRules':
@@ -320,15 +403,44 @@ function perform(w, type, p = {}) {
       if (p.surface) w.view = { ...w.view, surface: p.surface }
       if (w.nodes[p.id]) w.device = p.id
       break
-    case 'inspect':
-      if (d === pc && p.name === 'Settings' && d.updates && d.updater) e.checkedUpdate = true
-      if (p.name === 'Services' && d === dc && serviceOn(w, 'DHCP') && w.scope.active)
+    case 'review':
+      if (d === pc && p.page === 'Services') {
+        e.Services = true
+        return (
+          'Print Spooler · ' +
+          (d.spool ? 'Running' : 'Stopped') +
+          '　Windows Update · ' +
+          (d.updater ? 'Running' : 'Stopped')
+        )
+      }
+      if (
+        d === dc &&
+        p.page === 'Directory' &&
+        p.user === 'mia' &&
+        hasRole(w, 'AD DS') &&
+        w.users.some((user) => user.name === p.user)
+      )
+        e.Directory = true
+      if (
+        d === pc &&
+        p.page === 'Security' &&
+        p.event === 1116 &&
+        d.events?.some((event) => event.log === 'Security' && event.id === p.event)
+      )
+        e['Event Viewer'] = true
+      if (d === dc && p.page === 'DHCPServer' && serviceOn(w, 'DHCP') && w.scope.active)
         e.dhcpVerified = true
+      if (d === pc && p.page === 'Apps') e.Settings = e.reviewedApps = true
+      if (d === pc && p.page === 'Windows Update' && d.updates && d.updater) e.checkedUpdate = true
+      if (d === pc && p.page === 'Ethernet') e.config = true
+      return ''
+    case 'inspect':
       if (p.running) {
         d.running = p.running
         d.openCounts ??= {}
         d.openCounts[p.name] = (d.openCounts[p.name] || 0) + 1
       }
+      if (w.version >= 2 && w.lab === 'desk') return ''
       if (
         [
           'Network Settings',
@@ -346,9 +458,21 @@ function perform(w, type, p = {}) {
         if (w.lab !== 'desk' || (['Directory', 'Server Manager'].includes(p.name) ? d === dc : d === pc))
           e[p.name] = true
         if (d === pc && p.name === 'Network Settings' && w.lab === 'desk') e.config = true
+        if (w.version >= 2 && w.ticket === 'software' && p.name === 'Settings' && !p.page)
+          e.Settings = !!e.reviewedApps
       }
       break
+    case 'elevate':
+      if (w.least && d.kind !== 'Server') return fail('Administrator privileges are required.')
+      d.elevated = !!p.value
+      return ''
     case 'command': {
+      const shutdown = /^shutdown\s+\/([sr])(?:\s+\/t\s+0)?$/i.exec(p.line.trim())
+      if (shutdown) {
+        d.powerState ??= { ac: true }
+        transition(d, shutdown[1].toLowerCase() === 's' ? 'shutting down' : 'restarting', 900)
+        return ''
+      }
       const output = command(w, d, p.line, p.shell)
       if (w.lab === 'desk' && p.shell === 'PowerShell') {
         if (
@@ -374,8 +498,15 @@ function perform(w, type, p = {}) {
       )
         e.dhcpVerified = true
       if (/failed|timed out|No DHCP|could not find|not recognized/i.test(output))
-        logEvent(w, d, type, p.line + ' — ' + output.split('\n').at(-1))
-      if (p.line.includes('/renew')) logEvent(w, d, 'network', output)
+        logEvent(
+          w,
+          d,
+          type,
+          /not recognized/i.test(output)
+            ? 'Unsupported simulation command.'
+            : 'Network diagnostic failed.',
+        )
+      if (/^ipconfig \/renew$/i.test(p.line.trim())) logEvent(w, d, 'network', output)
       if (d === pc && p.line.toLowerCase().trim() === 'ping ' + SITE && probe(w, d, SITE).ok)
         e.site = true
       if (
@@ -388,7 +519,13 @@ function perform(w, type, p = {}) {
       return ''
     }
     case 'network': {
-      const { host, ip, prefix, dns, gateway, vlan, auto } = p
+      const { host, ip, prefix, dns, gateway, auto, altDns = '' } = p
+      const vlan = w.room || w.version >= 2 ? d.vlan : (p.vlan ?? d.vlan)
+      if ((w.room || w.version >= 2) && p.vlan !== undefined && p.vlan !== d.vlan)
+        return fail('Configure the access port on SW01.')
+      if (appliance(d)) return fail('Use the device CLI.')
+      const reason = addressError(w, d, p)
+      if (reason) return fail(reason)
       if (
         !/^[a-zA-Z][a-zA-Z0-9-]{0,14}$/.test(host) ||
         devices(w).some((x) => x !== d && x.host.toLowerCase() === host.toLowerCase())
@@ -403,8 +540,8 @@ function perform(w, type, p = {}) {
         vlan < 1 ||
         vlan > 4094
       )
-        return fail('Check IPv4 fields, prefix (1–32) and VLAN (1–4094).')
-      Object.assign(d, { host, ip, prefix, dns, gateway, vlan, auto })
+        return fail('Check IPv4 addresses and subnet prefix (1–32).')
+      Object.assign(d, { host, ip, prefix, dns, gateway, vlan, auto, altDns })
       if (auto && p.request) {
         msg = renew(w, d)
         if (d === pc && msg.startsWith('Lease')) e.renew = true
@@ -418,6 +555,30 @@ function perform(w, type, p = {}) {
     case 'power':
       if (w.rack?.ups === false && (d.kind === 'Server' || appliance(d)))
         return fail('Restore UPS output before starting rack equipment.')
+      if (w.rig || w.room) {
+        transition(d, 'shutting down', 900)
+        return ''
+      }
+      if (!appliance(d) && w.version >= 2) {
+        if (d.powerState?.phase === 'sleeping') {
+          transition(d, 'locked')
+          return ''
+        }
+        if (d.powerState?.due) return fail('Wait for the power transition.')
+        if (d.on) {
+          transition(d, 'shutting down', 900)
+          return ''
+        }
+        d.powerState ??= { phase: 'standby', ac: true }
+        d.powerState.ac = true
+        return deviceAction(w, { id: d.id, op: 'power' }, fail)
+      }
+      if (appliance(d)) {
+        d.bootId = (d.bootId || 0) + 1
+        d.learned = {}
+        d.counts = {}
+        delete d.powerState
+      }
       d.on = !d.on
       d.running = []
       d.view = {}
@@ -435,6 +596,14 @@ function perform(w, type, p = {}) {
       d.opened = ''
       msg = d.on ? 'Power on' : 'Powered off'
       break
+    case 'wifi': {
+      const r = w.nodes.R01
+      if (d.kind !== 'Laptop' || !d.prefs?.wifi || !r.on || !r.lan?.wireless)
+        return fail('No wireless network available.')
+      d.ssid = d.ssid === r.lan.ssid ? '' : r.lan.ssid
+      if (d.ssid && d.auto) return renew(w, d)
+      return d.ssid ? 'Associated with ' + d.ssid : 'Wireless disconnected.'
+    }
     case 'adapter':
       if (!d.driver) return fail('Install the network driver first.')
       d.adapter = !d.adapter
@@ -458,11 +627,13 @@ function perform(w, type, p = {}) {
         { PC: 'PC', Server: 'SRV', Switch: 'SW', Router: 'R', Laptop: 'LT' }[p.kind] +
         (devices(w).length + 1)
       w.nodes[id] = machine(id, p.kind, 10 + devices(w).length)
+      w.nodes[id].on = false
       w.device = id
       msg = id + ' added. Connect a cable.'
       break
     }
     case 'route':
+      if (w.version >= 2) return fail('Configure routing through the router console.')
       if (p.route && !validIP(p.route)) return fail('Use the IPv4 network address.')
       if (d.kind === 'Router' && p.route && (!validIP(p.nextHop) || !p.route.endsWith('.0')))
         return fail('Enter a /24 network and an IPv4 next hop.')
@@ -481,7 +652,13 @@ function perform(w, type, p = {}) {
       break
     case 'serverInstall':
       if (d === dc) {
+        if (dc.os) return fail('Server is already installed.')
         dc.os = 'Windows Server 2022'
+        if (w.version >= 2) {
+          dc.account = 'Administrator'
+          dc.firmware = { boot: 'NVMe SSD', secure: true, virtualization: false }
+          transition(dc, 'booting', 1500)
+        }
         msg = 'Windows Server installed.'
       }
       break
@@ -517,6 +694,7 @@ function perform(w, type, p = {}) {
       )
         return fail('Install DHCP and choose a valid scope (1–254).')
       w.scope = { start: p.start, end: p.end, active: p.active }
+      if (w.lab === 'desk' && p.active) e['Server Manager'] = true
       e.scope = true
       e.dhcpVerified = false
       msg = 'DHCP scope saved.'
@@ -538,6 +716,7 @@ function perform(w, type, p = {}) {
     case 'lock': {
       const u = w.users.find((u) => u.name === p.name)
       if (!u || d !== dc) return fail('Select an existing account on DC01.')
+      if (w.lab === 'desk' && u.name === 'mia') e.Directory = true
       if (type === 'lock') {
         u.locked = !u.locked
         u.attempts = 0
@@ -672,28 +851,47 @@ function perform(w, type, p = {}) {
       msg = 'System settings restored.'
       break
     case 'spool':
+      if (w.lab === 'desk' && d === pc) e.Services = true
       d.spool = true
       d.queue = 0
       msg = 'Print Spooler restarted. Queue cleared.'
       break
     case 'print':
+      if (printerStatus(w) !== 'Ready') {
+        d.queue++
+        return fail('Job pending · ' + printerStatus(w))
+      }
       if (!d.spool || !reachable(w, d, dc)) {
         d.queue++
         return fail('Job pending. Check spooler and print server.')
+      }
+      {
+        const pr = (w.printer ??= { ...printerDefaults })
+        pr.toner = Math.max(0, pr.toner - 1)
+        pr.paper--
+        pr.printed++
       }
       if (d === pc) e.print = true
       msg = 'Test page printed.'
       break
     case 'app':
+      if (w.lab === 'desk' && d === pc && p.op === 'launch' && !d.apps.includes('PDF Reader'))
+        e.Settings = true
+      if (w.version >= 2) return installer(d, { ...p, restricted: w.least && d.kind !== 'Server' }, fail)
       if (!d.apps.includes('PDF Reader')) d.apps.push('PDF Reader')
       msg = 'PDF Reader installed.'
       break
     case 'pdf':
-      if (!d.apps.includes('PDF Reader')) return fail('No PDF reader installed.')
+      if (
+        !d.apps.includes('PDF Reader') ||
+        (d.reader?.scope === 'Current user' && d.reader.account !== (d.login || d.account))
+      )
+        return fail('No PDF reader installed.')
       if (d === pc) e.pdf = true
       msg = 'Invoice.pdf opened · Balance due $0.00'
       break
     case 'updater':
+      if (w.lab === 'desk' && d === pc) e.Services = true
       d.updater = !d.updater
       msg = 'Update service changed.'
       break
@@ -820,7 +1018,18 @@ function perform(w, type, p = {}) {
       msg = 'All eight pins passed.'
       break
     case 'install':
+      if (w.version >= 2 && w.install.step === 1) return fail('Use the physical USB port and boot menu.')
       msg = install(w, p, fail)
+      if (w.version >= 2 && !w.errors.includes(msg)) {
+        if (w.install.step === 1) {
+          d.powerState = { phase: 'standby', ac: true }
+          d.on = false
+        }
+        if (w.install.step === 5) {
+          d.firmware = { ...d.firmware, boot: 'NVMe SSD' }
+          transition(d, 'booting', 1700)
+        }
+      }
       break
     case 'triage':
       if (!classify(w.ticket, s, 'priority', p.value)) return fail('Choose a valid priority.')

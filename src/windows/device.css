@@ -1,0 +1,297 @@
+.deviceOverlay {
+  position: absolute;
+  inset: 0;
+  z-index: 65;
+  display: flex;
+  flex-direction: column;
+  background: #080d14;
+  animation: screenin 0.58s both;
+}
+.deviceOverlay > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #e7edf8;
+  padding: 6px 15px;
+  font-size: 13px;
+  background: #162438;
+  gap: 10px;
+}
+.deviceOverlay > header button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: white;
+  padding: 7px 11px;
+  background: #ffffff17;
+  border-radius: 5px;
+}
+.deviceOverlay .deviceframe {
+  height: auto;
+  flex: 1;
+  min-height: 0;
+  position: relative;
+}
+.deviceOverlay .appliance {
+  padding: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.deviceOverlay .appliance .console {
+  flex: 1;
+}
+.deviceBoot {
+  height: 100%;
+  background: #030609;
+  color: white;
+  text-align: center;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 19px;
+  flex-direction: column;
+  font-family: 'Segoe UI', sans-serif;
+  overflow: auto;
+}
+.deviceBoot h1,
+.deviceBoot h2 {
+  color: inherit;
+  font-weight: 500;
+  font-size: 29px;
+}
+.deviceBoot button,
+.deviceBoot select,
+.deviceLogin input {
+  padding: 9px 17px;
+  color: white;
+  background: #ffffff20;
+  border-radius: 5px;
+  margin: 5px;
+  font: inherit;
+}
+.deviceBoot select,
+.deviceLogin input {
+  background: white;
+  color: #143353;
+}
+.deviceBoot button:hover {
+  background: #176cb1;
+}
+.deviceBoot.signinwall {
+  background:
+    linear-gradient(#10263e61, #0d1f38ad),
+    url('/glacier.png') center/cover;
+}
+.deviceBoot button.unlock,
+.deviceLogin {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: transparent;
+  gap: 15px;
+}
+.deviceBoot button.unlock strong {
+  font-size: 76px;
+  font-weight: 500;
+}
+.unlock span {
+  margin-top: 64px;
+}
+.deviceLogin input {
+  display: block;
+  margin-top: 18px;
+}
+.deviceLogin button {
+  background: #0074c8;
+  min-width: 200px;
+}
+.firmwarePanel {
+  font:
+    15px/1.8 Consolas,
+    monospace;
+  text-align: left;
+  width: min(740px, 94%);
+  max-height: 97%;
+  overflow: auto;
+  background: #0c253c;
+  border-top: 4px solid #46bcf2;
+  padding: 24px;
+}
+.firmwarePanel h2 {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+.firmwarePanel h3 {
+  color: #83daff;
+  margin: 17px 0 6px;
+}
+.firmwarePanel label {
+  margin-right: 18px;
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+}
+.firmwarePanel hr {
+  border: 0;
+  border-top: 1px solid #5085a6;
+  margin: 17px 0;
+}
+.bootLogo {
+  width: 76px;
+  height: 76px;
+  background:
+    linear-gradient(90deg, transparent 47%, black 47% 52%, transparent 52%),
+    linear-gradient(transparent 47%, black 47% 52%, transparent 52%), #108fff;
+  margin-bottom: 70px;
+}
+.bootRing {
+  width: 34px;
+  height: 34px;
+  border: 3px solid #ffffff21;
+  border-top-color: white;
+  animation: booting 1s linear infinite;
+  border-radius: 50%;
+}
+@keyframes booting {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes screenin {
+  0%,
+  45% {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .deviceOverlay {
+    animation: none;
+  }
+}
+.printlab {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: #f7fafc;
+  color: #213449;
+  font-size: 14px;
+}
+.printStage {
+  flex: 1;
+  min-height: 250px;
+}
+.printlab header,
+.printlab footer {
+  padding: 18px 24px;
+}
+.printlab header,
+.printlab footer div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+.printlab header {
+  justify-content: space-between;
+  background: #1b2b42;
+  color: white;
+}
+.printlab footer p {
+  margin: 8px 0 14px;
+}
+.printlab footer span {
+  margin-left: 16px;
+}
+.printlab footer button {
+  padding: 7px 13px;
+  border-radius: 5px;
+  border: 1px solid #c1cdd8;
+  background: white;
+}
+.printlab footer button:hover {
+  background: #deebff;
+}
+.webtabs {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  overflow: auto;
+  background: #dce6f0;
+  padding: 4px 8px 0;
+}
+.webtabs button {
+  white-space: nowrap;
+  font-size: 12px;
+}
+.webtabs button[aria-pressed='true'] {
+  background: white;
+}
+.webshell section:has(.stack) {
+  display: block;
+  padding: 20px;
+}
+.sshPane {
+  height: 100%;
+  min-height: 240px;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+}
+.sshPane .console {
+  min-height: 230px;
+  flex: 1;
+}
+.webshell .console form {
+  background: transparent;
+  padding: 0;
+}
+.webshell .console input {
+  background: transparent;
+  color: white;
+  border: none;
+}
+.packetSteps {
+  display: flex;
+  gap: 24px;
+  padding: 14px 0;
+  flex-wrap: wrap;
+}
+.packetSteps span {
+  border-radius: 6px;
+  background: #e1ebf7;
+  color: #264b6e;
+  position: relative;
+  padding: 9px 18px;
+  transition: background 0.3s;
+}
+.packetSteps span.visited {
+  background: #cff5db;
+}
+.packetSteps span.traveling {
+  background: #1368cc;
+  color: white;
+}
+.packetSteps span.traveling:after {
+  content: '';
+  display: block;
+  position: absolute;
+  top: 40%;
+  right: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #2084ff;
+  animation: frameMove 0.54s linear forwards;
+}
+@keyframes frameMove {
+  to {
+    transform: translateX(24px);
+  }
+}

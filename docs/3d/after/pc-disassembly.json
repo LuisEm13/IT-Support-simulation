@@ -1,0 +1,15 @@
+{
+  "name": "pc-disassembly",
+  "load": 2283,
+  "version": "159.0.4402.78",
+  "ms": 3016,
+  "rendered": 181,
+  "fps": 60.01,
+  "calls": 466,
+  "triangles": 124995,
+  "pixels": [
+    1094,
+    723
+  ],
+  "renderer": "ANGLE (Intel, Intel(R) UHD Graphics 620 (0x00003EA0) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+}

@@ -1,8 +1,21 @@
-import React, { Suspense, useRef } from 'react'
+import { signal, rackPlugs, panelParts, contactAt, nextControl } from '../engine/devices'
+import React, { useRef } from 'react'
+import { useGLTF } from '@react-three/drei'
+import bounds from './bounds'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as T from 'three'
 import { specs, nextPart } from '../engine/rig'
-import { tools, fixtures, ends, occupied, plan, connected, reference } from '../engine/wiring'
+import {
+  livePort,
+  patchRoute,
+  tools,
+  fixtures,
+  ends,
+  occupied,
+  plan,
+  connected,
+  reference,
+} from '../engine/wiring'
 import { wireNames } from '../engine/catalog'
 import { linked } from '../engine/network'
 import { anchor, direction } from '../engine/direct'
@@ -36,7 +49,7 @@ import {
   looseLead,
   socket,
 } from '../engine/mounts'
-import { Asset, Part, Mark, Cube, Dot, Lead, Ring } from './Objects'
+import { modelURL, Detail, Print, Asset, Part, Mark, Cube, Dot, Lead, Ring } from './Objects'
 import { harness, Loom } from './Loom'
 import { wireColor } from './helpers'
 const mint = '#35f5c4',
@@ -63,14 +76,16 @@ function Cylinder({ at, r, h, color, tag }) {
     </mesh>
   )
 }
-function Slide({ to, children }) {
+function Slide({ to, children, instant = false }) {
+  const { reduced } = React.useContext(Detail)
+  const dest = React.useMemo(() => new T.Vector3(...to), to)
   const ref = useRef(),
     initial = useRef(to),
     invalidate = useThree((s) => s.invalidate)
   useFrame((_, dt) => {
     const pos = ref.current.position,
-      t = new T.Vector3(...to)
-    if (pos.distanceTo(t) < 0.003) pos.copy(t)
+      t = dest
+    if (instant || reduced || pos.distanceTo(t) < 0.003) pos.copy(t)
     else {
       pos.lerp(t, Math.min(0.9, dt * 19))
       invalidate()
@@ -105,6 +120,7 @@ function Catch({ id, n, r, g }) {
   )
 }
 function Frame({ r, g }) {
+  const { reduced } = React.useContext(Detail)
   const tip = where(g, 'lever', r.socketOpen ? kit.socketOpen : kit.socketClosed)
   const tilt = held(g, 'lever')
     ? Math.max(0, Math.min(1, (-tip[2] - 1.31) / 0.93))
@@ -117,7 +133,7 @@ function Frame({ r, g }) {
     const o = ref.current,
       target = -tilt * 1.31
     if (Math.abs(o.rotation.x - target) > 0.003) {
-      o.rotation.x += (target - o.rotation.x) * Math.min(0.86, dt * 17)
+      o.rotation.x += (target - o.rotation.x) * (reduced ? 1 : Math.min(0.86, dt * 17))
       invalidate()
     }
   })
@@ -158,6 +174,43 @@ function Bolt({ id, n, at, r, g, guide }) {
     </>
   )
 }
+function ScrewTray({ r }) {
+  const { scene } = useGLTF(modelURL('screw'), false, false)
+  const pieces = Object.entries(fasteners).flatMap(([id, list]) => list.map((_, n) => [id, n]))
+  const stock = pieces
+    .map(([id, n], i) => (screwMask(r, id) & (1 << n) ? null : { id, i }))
+    .filter(Boolean)
+  const meshes = useRef([])
+  React.useLayoutEffect(() => {
+    for (const mesh of meshes.current) {
+      if (!mesh) continue
+      stock.forEach(({ i, id }, k) => {
+        const s = id === 'panel' ? 1.63 : 1.17
+        mesh.setMatrixAt(
+          k,
+          new T.Matrix4()
+            .makeScale(s, s, s)
+            .setPosition(-7.94 + (i % 5) * 0.25, 0.164, 0.144 + Math.floor(i / 5) * 0.317),
+        )
+      })
+      mesh.count = stock.length
+      mesh.instanceMatrix.needsUpdate = true
+      mesh.computeBoundingSphere()
+    }
+  }, [stock.map((o) => o.i).join(',')])
+  return scene.getObjectsByProperty('isMesh', true).map((m, i) => (
+    <instancedMesh
+      key={i}
+      ref={(el) => {
+        meshes.current[i] = el
+      }}
+      args={[m.geometry, m.material, pieces.length]}
+      castShadow
+      receiveShadow
+      userData={{ parts: stock.map(({ id }) => 'bolt:' + id) }}
+    />
+  ))
+}
 function RigTools({ w, g }) {
   const tip = where(g, 'driver', kit.driver),
     sign = g?.site?.motion === 'undo' ? -1 : 1
@@ -167,15 +220,14 @@ function RigTools({ w, g }) {
         <group position={tip} rotation-y={sign * g.stroke * 0.23}>
           <group rotation-x={-Math.PI / 2} scale={0.85}>
             <group position={[0, -0.22, 1.87]}>
-              <Suspense fallback={null}>
-                <Asset id="driver" />
-              </Suspense>
+              <Asset id="driver" />
             </group>
           </group>
         </group>
       ) : (
         <Part id="driver" at={tip} scale={0.868} />
       )}
+      <Part id="tweezers" at={kit.tweezers} scale={0.868} />
       <group position={where(g, 'glass', kit.glass)} userData={{ tag: 'glass' }}>
         <mesh rotation-x={Math.PI / 2}>
           <torusGeometry args={[0.433, 0.059, 8, 36]} />
@@ -195,43 +247,103 @@ function RigTools({ w, g }) {
           color="#fbf6e3"
         />
       )}
-      {Array.from({ length: 8 }, (_, i) => (
-        <Part
+      <Cube at={[-7.44, 0.058, 0.94]} size={[1.414, 0.11, 1.95]} color="#323738" />
+      {[-1, 1].map((s) => (
+        <Cube key={s} at={[-7.44 + s * 0.698, 0.126, 0.94]} size={[0.041, 0.13, 1.95]} color="#929799" />
+      ))}
+      {[0, 1, 2, 3].map((i) => (
+        <Cube
           key={i}
-          id="screw"
-          tag=""
-          scale={1.64}
-          at={[-7.68 + (i % 2) * 0.53, 0.11, 0.27 + Math.floor(i / 2) * 0.35]}
+          at={[-7.44, 0.126, -0.019 + i * 0.64]}
+          size={[1.424, 0.126, 0.036]}
+          color="#969b99"
         />
       ))}
+      <ScrewTray r={w.rig} />
+      <Lead
+        path={[
+          [-7.9, 0.1, 4.15],
+          [-7.31, 0.14, 3.81],
+          [-6.54, 0.115, 4.08],
+          [-6.13, 0.12, 3.68],
+        ]}
+        color="#243033"
+        r={0.041}
+      />
+      <mesh position={[-6.1, 0.146, 3.59]} rotation-x={Math.PI / 2}>
+        <torusGeometry args={[0.321, 0.093, 8, 24]} />
+        <meshStandardMaterial color="#3e81a1" />
+      </mesh>
+      <Cube at={[-6.085, 0.229, 3.909]} size={[0.353, 0.176, 0.227]} color="#20262b" />
+      <Dot
+        at={[-6.085, 0.326, 3.909]}
+        color={w.rig.grounded && !w.rig.ac ? mint : '#6e797d'}
+        r={0.043}
+      />
     </>
   )
 }
-export function Rig({ w, guide, labels, selected, explode, grip: g, task }) {
+function Panel({ r, g, explode, gap }) {
+  const ref = useRef()
+  const { reduced } = React.useContext(Detail)
+  const drag = held(g, 'panel'),
+    parked = !r.panel && !drag
+  const at = where(g, 'panel', r.panel ? above(position('panel'), explode ? 6 * gap : 0) : kit.panel)
+  const start = useRef(parked ? 0.08 : 1)
+  useFrame(({ invalidate }, dt) => {
+    const o = ref.current,
+      target = parked ? 0.08 : 1
+    if (o.scale.z === target) return
+    o.scale.z =
+      reduced || Math.abs(o.scale.z - target) < 0.005
+        ? target
+        : T.MathUtils.damp(o.scale.z, target, 22, dt)
+    invalidate()
+  })
+  return (
+    <Slide instant={drag} to={at}>
+      <group ref={ref} scale={[1, 1, start.current]}>
+        <Part id="panel" at={[0, 0, 0]} />
+      </group>
+    </Slide>
+  )
+}
+export function Rig({ w, guide, labels, selected, explode, gap, lines, layer, grip: g, task }) {
   const r = w.rig,
     mask = studMask(r),
     supply = r.supply ?? (r.down ? 0 : 63),
-    show = !r.panel || explode
+    show = true
   const ac = where(g, 'ac', r.ac ? kit.inlet : kit.ac)
   return (
     <>
-      <Cube at={[5.59, 0.06, 0]} size={[4.98, 0.117, 8.19]} color="#1c3244" />
+      <Cube at={[5.59, 0.06, 0]} size={[4.98, 0.117, 8.19]} color="#353a3e" />
+      {[-1, 1].map((s) => (
+        <Cube key={s} at={[5.59 + s * 2.471, 0.182, 0]} size={[0.08, 0.183, 8.22]} color="#879091" />
+      ))}
+      {Array.from({ length: 8 }, (_, i) => (
+        <Cube
+          key={i}
+          at={[5.59, 0.168, -3.988 + i * 1.14]}
+          size={[4.93, 0.115, 0.044]}
+          color="#858988"
+        />
+      ))}
       {trayIds.map((id, i) => {
         const [x, y, z] = bin(id),
           stored = r.tray.includes(id),
           present = r.installed.includes(id),
           atStock = r.down ? stored : !present
         const hint = guide && task?.key === id
-        const highlight = hint || selected === id
+        const highlight = (hint || selected === id) && atStock
         return (
           <group key={id}>
             <Cube
               at={[x, 0.128, z]}
               size={[1.56, 0.044, 1.065]}
-              color={highlight ? '#346777' : '#2b4252'}
+              color={highlight ? '#397575' : atStock ? '#444e52' : '#383e40'}
             />
-            {labels && (
-              <Mark at={[x, 0.25, z + 0.386]} small on={highlight || r.checked.includes(id)}>
+            {labels && atStock && (id !== 'studs' || !!supply) && (
+              <Mark at={[x, 0.48, z + 0.386]} small on={highlight || r.checked.includes(id)}>
                 {r.checked.includes(id) ? '✓ ' : ''}
                 {short[id] || specs[id][0]}
               </Mark>
@@ -253,7 +365,20 @@ export function Rig({ w, guide, labels, selected, explode, grip: g, task }) {
               </>
             ) : (
               ((present && show) || atStock) && (
-                <RigPart {...{ g, id, r, explode, labels, present, highlight }} />
+                <RigPart
+                  {...{
+                    g,
+                    id,
+                    r,
+                    explode,
+                    gap,
+                    lines,
+                    layer,
+                    labels,
+                    present,
+                    highlight: hint || selected === id,
+                  }}
+                />
               )
             )}
           </group>
@@ -262,25 +387,29 @@ export function Rig({ w, guide, labels, selected, explode, grip: g, task }) {
       <RigTools w={w} g={g} />
       <Part at={position('case')} id="case" />
       <Cube at={[-1.15, 0.087, 4.4]} size={[7.61, 0.14, 0.76]} color="#273b4c" />
-      {r.panel || held(g, 'panel') ? (
-        <Part id="panel" at={where(g, 'panel', above(position('panel'), explode ? 6 : 0))} />
-      ) : (
-        <Part id="panel" at={kit.panel} scale={0.094} />
-      )}
-      {!r.panel && (
+      <Panel {...{ r, g, explode, gap }} />
+      {!r.panel && !held(g, 'panel') && (
         <>
-          <Cube tag="panel" at={[-1.23, 0.186, 4.38]} size={[6.83, 0.13, 0.53]} color="#546374" />
-          {labels && <Mark at={[-1.23, 0.34, 4.4]}>SIDE PANEL</Mark>}
+          <Grip tag="panel" at={kit.panel} size={[7.55, 0.27, 0.63]} />
+          {labels && <Mark at={[-1.23, 0.43, 4.4]}>SIDE PANEL</Mark>}
         </>
       )}
       {r.panel && labels && !explode && <Mark at={[-1.2, 2.84, 0]}>ATX · PC01</Mark>}
       <Cylinder
-        at={kit.switch}
+        at={where(g, 'switch', kit.switch)}
         tag="switch"
         r={0.202}
         h={held(g, 'switch') ? 0.034 : 0.112}
-        color={r.live ? mint : amber}
+        color={r.live ? mint : r.ac ? amber : '#414749'}
       />
+      {!explode && r.live && (
+        <group position={[-1, 1.24, -4.46]} rotation-x={-1.08} userData={{ tag: 'panel:PC01:display' }}>
+          <Cube at={[0, 0, -0.078]} size={[2.33, 1.53, 0.125]} color="#152435" />
+          <Preview d={w.nodes.PC01} state={signal(w, 'PC01')} />
+          <Grip tag="panel:PC01:display" at={[0, 0, 0]} size={[2.28, 1.46, 0.18]} />
+          <Mark at={[0, 1.01, 0]}>PC01 • DISPLAY</Mark>
+        </group>
+      )}
       <Grip at={kit.switch} tag="switch" size={[0.43, 0.32, 0.43]} />
       <Cube at={[-5.328, 0.88, 2.52]} size={[0.26, 0.41, 0.47]} color="#0a1522" />
       <Grip at={above(ac, 0.085)} tag="ac" size={[0.55, 0.37, 0.4]} />
@@ -300,11 +429,11 @@ export function Rig({ w, guide, labels, selected, explode, grip: g, task }) {
       {!explode &&
         Object.entries(fasteners).map(
           ([id, list]) =>
-            (id === 'panel' ? r.panel : show && r.installed.includes(id)) &&
+            (id === 'panel' ? r.panel : !r.panel && r.installed.includes(id)) &&
             !held(g, id) &&
             list.map((at, n) => <Bolt key={id + n} {...{ id, n, at, r, g, guide }} />),
         )}
-      {show && !explode && r.installed.includes('board') && !held(g, 'board') && (
+      {!r.panel && !explode && r.installed.includes('board') && !held(g, 'board') && (
         <>
           {!r.installed.includes('cooler') && <Frame r={r} g={g} />}
           {['ram1', 'ram2', 'gpu'].map((id) =>
@@ -347,20 +476,59 @@ function Stud({ at, tag }) {
     </group>
   )
 }
-function RigPart({ id, present, r, g, explode, labels, highlight }) {
+function RigPart({ id, present, r, g, explode, gap, lines, layer, labels, highlight }) {
+  const group = cables.includes(id)
+    ? 'Leads'
+    : ['ssd', 'hdd', 'nvme'].includes(id)
+      ? 'Storage'
+      : ['psu', 'fan', 'cooler', 'paste'].includes(id)
+        ? 'Cooling & power'
+        : 'Board & cards'
   const drag = held(g, id),
     x = position(id),
     offset =
-      explode && present
-        ? { board: 0.49, cpu: 3.1, cooler: 5.25, gpu: 2.17, paste: 4, psu: 1.55 }[id] || 2.67
+      explode && present && (layer === 'All parts' || layer === group)
+        ? gap *
+          ({
+            board: 0.49,
+            cpu: 3.1,
+            cooler: 5.25,
+            gpu: 2.17,
+            paste: 4,
+            psu: 1.55,
+            ram1: 2,
+            ram2: 3.1,
+            nvme: 1.26,
+            atx: 4.21,
+            eps: 4.06,
+            pcie: 4.1,
+          }[id] || 2.67)
         : 0
-  const at = where(g, id, present ? above(x, offset) : bin(id))
+  const loose = r.released?.[id] && present && !explode
+  const at = where(g, id, present ? above(x, offset + (loose ? 0.085 : 0)) : bin(id))
   const angle = drag ? g.angle : present ? 0 : r.angle[id] || 0
   const cable = cables.includes(id),
     scale = drag || present ? 1 : trayScale[id] || 1
   return (
     <>
-      <Part id={id} at={at} scale={scale} angle={angle} />
+      <Slide to={at} instant={drag || (!explode && !!g)}>
+        <Part
+          id={id}
+          at={[0, 0, 0]}
+          scale={scale}
+          angle={angle}
+          powered={present && r.live && !explode}
+        />
+        {loose && !drag && (
+          <Cube
+            at={[0, 0.008, 0]}
+            size={id === 'gpu' ? [2.4, 0.033, 0.123] : [0.101, 0.042, 1.966]}
+            color="#b68439"
+          />
+        )}
+        {present && highlight && explode && <Ring at={[0, 0.21, 0]} r={0.38} muted />}
+      </Slide>
+      {offset > 0 && lines && <Lead path={[x, at]} r={0.009} color="#b3bdb9" />}
       {present && !drag && id === 'board' && (
         <Grip tag={id} at={above(at, 0.06)} size={[4.92, 0.14, 4.2]} />
       )}
@@ -385,19 +553,52 @@ function RigPart({ id, present, r, g, explode, labels, highlight }) {
         />
       )}
       {present && !drag && !explode && harness[id] && <Loom id={id} />}
-      {present &&
-        labels &&
-        ((explode && ['cooler', 'cpu', 'gpu', 'psu'].includes(id)) ||
-          (highlight && !explode && !drag)) && (
-          <Mark at={above(at, id === 'gpu' || id === 'cooler' ? 1.86 : 0.75)} on>
-            {short[id]}
-          </Mark>
-        )}
+      {present && labels && !drag && (!r.panel || explode) && (
+        <Mark at={above(at, id === 'gpu' || id === 'cooler' ? 1.86 : 0.75)} on>
+          {short[id]}
+        </Mark>
+      )}
     </>
   )
 }
 
-export function Cable({ w, labels, guide, grip: g, tick }) {
+// The termination fixture magnifies the connector. Its eight punches share the
+// same pitch as the conductors, and only travel while the crimper is engaged.
+function CrimpDie({ pressure }) {
+  const h = 1.04 - pressure * 0.38
+  return (
+    <group position={[0, 0, cord.shell[2]]}>
+      {[-1, 1].map((sign) => (
+        <group key={sign}>
+          <Cube at={[sign * 2.16, 0.588, 0.183]} size={[0.247, 1.02, 1.126]} color="#222a30" />
+          <Cylinder at={[sign * 2.16, 1.13, 0.066]} r={0.107} h={0.082} color={silver} />
+          <Cube at={[sign * 2.16, 1.176, 0.066]} size={[0.141, 0.013, 0.028]} color="#202c3e" />
+          <group position={[sign * 2.16, 0.658, 0.52]} rotation-y={sign * (0.414 - 0.34 * pressure)}>
+            <Cube at={[0, 0, 0.482]} size={[0.202, 0.264, 1.18]} color={silver} />
+            <Cube at={[0, 0, 1.736]} size={[0.37, 0.325, 1.85]} color="#206aba" />
+            {[0, 1, 2, 3, 4].map((i) => (
+              <Cube
+                key={i}
+                at={[0, 0.161, 1.24 + i * 0.271]}
+                size={[0.38, 0.038, 0.048]}
+                color="#202932"
+              />
+            ))}
+          </group>
+        </group>
+      ))}
+      <Cube at={[0, 0.148, 0.295]} size={[4.44, 0.071, 1.21]} color="#303638" />
+      <Cube at={[0, h + 0.21, -0.523]} size={[4.18, 0.178, 0.266]} color="#41484d" />
+      {Array.from({ length: 8 }, (_, i) => (
+        <group key={i}>
+          <Cube at={[pinX(i), h + 0.126, -0.328]} size={[0.184, 0.175, 0.514]} color={silver} />
+          <Cube at={[pinX(i), h, -0.168]} size={[0.112, 0.205, 0.179]} color={brass} />
+        </group>
+      ))}
+    </group>
+  )
+}
+export function Cable({ w, labels, guide, exam, grip: g, tick }) {
   const c = w.cable,
     side = activeEnd(c),
     e = c.ends[side],
@@ -405,6 +606,9 @@ export function Cable({ w, labels, guide, grip: g, tick }) {
     order = reference(c, side),
     complete = c.ends.every((x) => x.stage === 8)
   const tester = where(g, 'tester', c.pad ? cord.tester : toolPos.tester)
+  const spare = where(g, 'spare', cord.spare)
+  const cableColor = c.category === 'Cat6' ? '#217cb8' : '#acbacb'
+  const plugs = [0, 1].map((i) => where(g, 'end:' + i, donePlug(c, i)))
   return (
     <>
       {['Cat5e', 'Cat6'].map((id) => {
@@ -434,6 +638,8 @@ export function Cable({ w, labels, guide, grip: g, tick }) {
       {['stripper', 'cutter', 'crimper'].map((id) => {
         const drag = held(g, id),
           t = drag ? g.tip : toolPos[id]
+        if (id === 'crimper' && drag && g.site && s === 6 && !g.angle)
+          return <CrimpDie key={id} pressure={g.fraction} />
         return (
           <group key={id} position={t} rotation-y={drag ? (g.angle * Math.PI) / 180 : 0}>
             <Part id={id} at={[0, 0, drag ? 0.729 : 0]} scale={0.94} />
@@ -478,7 +684,17 @@ export function Cable({ w, labels, guide, grip: g, tick }) {
             }),
           )}
       </Part>
-      <Cube at={[6.49, 0.053, 1.87]} size={[2.55, 0.097, 3.16]} color="#334c61" />
+      <Cube at={[6.49, 0.053, 1.87]} size={[2.55, 0.097, 3.16]} color="#41494c" />
+      {[-1, 1].map((k) => (
+        <group key={k}>
+          <Cube at={[6.49 + 1.197 * k, 0.134, 1.87]} size={[0.063, 0.153, 3.16]} color="#969c9d" />
+          <Cube at={[6.49 + 1.168 * k, 0.137, 0.382]} size={[0.133, 0.159, 0.175]} color="#e6b75a" />
+        </group>
+      ))}
+      {!c.pad && <Print line={['TESTER   /   8P8C', 6.49, 0.11, 1.87, 1.78]} />}
+      <Print line={['JACKET', -4.9, 0.008, -0.439, 1.07]} />
+      <Print line={['CUT', -3.24, 0.008, -0.439, 0.639]} />
+      <Print line={['8P8C', 3.35, 0.008, -0.439, 0.81]} />
       {!c.pad && labels && <Mark at={cord.tester}>TEST PAD</Mark>}
       {!c.cut ? (
         <>
@@ -491,12 +707,9 @@ export function Cable({ w, labels, guide, grip: g, tick }) {
               color="#102032"
             />
           ))}
-          {labels &&
-            [0, 1, 2].map((i) => (
-              <Mark key={i} at={[(i - 1) * 1.94, 0.287, 1.677]}>
-                {i} m
-              </Mark>
-            ))}
+          {[0, 1, 2].map((i) => (
+            <Print key={i} dark line={[i + ' m', (i - 1) * 1.94, 0.208, 1.176, 0.56]} />
+          ))}
         </>
       ) : (
         <>
@@ -504,13 +717,18 @@ export function Cable({ w, labels, guide, grip: g, tick }) {
             <>
               <Lead
                 tag=""
-                color={c.category === 'Cat6' ? '#217cb8' : '#acbacb'}
-                r={0.261}
+                color={cableColor}
+                r={0.241}
                 path={[
                   [0, 0.31, s >= 2 ? 1.885 : -1.66],
                   [0, 0.31, 2.27],
-                  [-0.17, 0.31, 3.57],
-                  [-1.37, 0.31, 4.88],
+                  [-0.197, 0.29, 3.394],
+                  [0.684, 0.28, 4.192],
+                  [3.476, 0.27, 4.207],
+                  [4.53, 0.279, 3.355],
+                  [4.59, 0.292, 1.91],
+                  [spare[0] + 0.643, spare[1], spare[2] + 0.382],
+                  spare,
                 ]}
               />
               {labels && (
@@ -548,7 +766,7 @@ export function Cable({ w, labels, guide, grip: g, tick }) {
                         )
                       })}
                       <Grip tag={tag} at={base} size={[0.434, 0.21, 0.42]} />
-                      {!separated && <Ring at={split(i)} r={0.174} />}
+                      {guide && !separated && <Ring at={split(i)} r={0.174} />}
                     </group>
                   )
                 })}
@@ -556,12 +774,14 @@ export function Cable({ w, labels, guide, grip: g, tick }) {
                 Array.from({ length: 8 }, (_, v) => {
                   const key = 'wire:' + v,
                     at = where(g, key, wireEnd(e, v))
+                  const channel = slotsOf(e).indexOf(v)
+                  const broken = !exam && e.fault === 'Open' && channel === 2
                   const path = [
                     [0.046 * (v - 3.5), 0.31, 1.911],
                     [pinX(v) * 0.62, 0.34 + v * 0.041, 1.1],
                     [at[0], 0.34 + v * 0.031, 0.22],
                     [at[0], 0.34, -0.523],
-                    at,
+                    broken ? [at[0], 0.34, at[2] + 0.407] : at,
                   ]
                   return (
                     <group key={key}>
@@ -572,6 +792,12 @@ export function Cable({ w, labels, guide, grip: g, tick }) {
                         r={0.089}
                         tag={s <= 4 ? key : ''}
                       />
+                      {broken && (
+                        <Lead path={[at, [at[0], 0.34, at[2] + 0.215]]} color={wireColor[v]} r={0.087} />
+                      )}
+                      {!exam && e.fault === 'Short' && channel === 0 && (
+                        <Lead path={[at, [pinX(1), 0.345, at[2]]]} color="#b97638" r={0.044} />
+                      )}
                       <Dot at={at} color="#e39d57" r={0.082} />
                       {s <= 4 && <Grip tag={key} at={at} size={[0.365, 0.325, 0.423]} />}
                     </group>
@@ -588,7 +814,7 @@ export function Cable({ w, labels, guide, grip: g, tick }) {
                         size={[0.4, 0.087, 0.82]}
                         color={has ? '#43586b' : '#141f2f'}
                       />
-                      {labels && (
+                      {(labels || guide || s <= 4) && (
                         <Mark small at={[x, 0.36, -2.982]} on={guide && slotsOf(e)[i] === order[i]}>
                           {i + 1}
                         </Mark>
@@ -597,23 +823,21 @@ export function Cable({ w, labels, guide, grip: g, tick }) {
                   )
                 })}
               {s >= 6 ? (
-                <Housing at={cord.shell} pressed={s === 8} />
+                <Housing
+                  at={cord.shell}
+                  pressure={held(g, 'crimper') && g.site ? g.fraction : 0}
+                  pressed={s === 8}
+                />
               ) : held(g, 'plug') ? (
                 <Housing at={g.tip} angle={g.angle} />
               ) : (
                 <Part id="plug" at={toolPos.plug} scale={0.8} />
               )}
-              <group position={where(g, 'spare', cord.spare)} userData={{ tag: 'spare' }}>
-                <Lead
-                  path={[
-                    [0, 0, 0],
-                    [0.62, 0, 0.311],
-                    [1.06, -0.095, 1.48],
-                    [0.9, 0.02, 3.01],
-                  ]}
-                  color="#3493e1"
-                  r={0.204}
-                />
+              <group position={spare} userData={{ tag: 'spare' }}>
+                {c.ends[1 - side].stage === 8 && (
+                  <Part id="plug" tag="spare" at={[0, -0.089, 0]} scale={0.501} />
+                )}
+                <Dot at={[0, 0, 0]} color={cableColor} r={0.238} />
                 <Grip tag="spare" at={[0, 0, 0]} size={[0.68, 0.49, 0.649]} />
                 {labels && <Mark at={[0.146, 0.41, -0.42]}>END {side ? 'A' : 'B'}</Mark>}
               </group>
@@ -621,6 +845,23 @@ export function Cable({ w, labels, guide, grip: g, tick }) {
           )}
           {complete && (
             <>
+              <Lead
+                color={cableColor}
+                r={0.115}
+                path={[
+                  plugs[0],
+                  [plugs[0][0], 0.233, plugs[0][2] + 0.576],
+                  [plugs[0][0] - 0.54, 0.161, 4.105],
+                  [2.1, 0.135, 3.529],
+                  [-0.44, 0.133, 3.445],
+                  [-0.84, 0.136, 4.05],
+                  [0.042, 0.146, 4.544],
+                  [4.397, 0.161, 4.558],
+                  [plugs[1][0] + 0.066, 0.184, 4.235],
+                  [plugs[1][0], 0.246, plugs[1][2] + 0.584],
+                  plugs[1],
+                ]}
+              />
               {['A', 'B'].map((name, i) => {
                 const key = 'end:' + i,
                   at = where(g, key, donePlug(c, i))
@@ -633,17 +874,7 @@ export function Cable({ w, labels, guide, grip: g, tick }) {
                       scale={c.docked?.[i] ? 0.39 : 0.656}
                       angle={held(g, key) ? g.angle : 0}
                     />
-                    <Lead
-                      tag={key}
-                      path={[
-                        at,
-                        [at[0], 0.197, at[2] + 0.533],
-                        [1 + i * 3, 0.139, 4.2],
-                        [0, 0.123, 4.17],
-                      ]}
-                      color="#2c95ec"
-                      r={0.126}
-                    />
+                    <Grip tag={key} at={at} size={[0.414, 0.37, 0.442]} />
                     {labels && <Mark at={above(at, 0.44)}>END {name}</Mark>}
                   </group>
                 )
@@ -672,7 +903,7 @@ export function Cable({ w, labels, guide, grip: g, tick }) {
     </>
   )
 }
-function Housing({ at, angle = 0, pressed = false }) {
+function Housing({ at, angle = 0, pressure = 0, pressed = false }) {
   return (
     <group position={at} rotation-y={(angle * Math.PI) / 180}>
       <Cube at={[0, -0.199, 0.557]} size={[4.05, 0.135, 1.95]} color="#c1e0eb" alpha={0.54} />
@@ -680,7 +911,7 @@ function Housing({ at, angle = 0, pressed = false }) {
       {Array.from({ length: 8 }, (_, i) => (
         <group key={i}>
           <Cube
-            at={[pinX(i), pressed ? 0.02 : 0.31, -0.171]}
+            at={[pinX(i), pressed ? 0.02 : 0.31 - pressure * 0.29, -0.171]}
             size={[0.14, 0.247, 0.531]}
             color="#ecb54d"
           />
@@ -695,14 +926,202 @@ function Housing({ at, angle = 0, pressed = false }) {
     </group>
   )
 }
+function Rails({ width, depth, x, z }) {
+  return [-1, 1].map((s) => (
+    <group key={s} position={[x + s * (width / 2 + 0.092), 0, z]}>
+      <Cube at={[0, 0.033, 0]} size={[0.205, 0.059, depth + 0.25]} color="#858c8d" />
+      {[-1, 0, 1].map((i) => (
+        <Cube key={i} at={[0, 0.068, i * depth * 0.415]} size={[0.094, 0.023, 0.107]} color="#172225" />
+      ))}
+      <Cylinder at={[0, 0.134, depth * 0.464]} r={0.062} h={0.138} color={silver} />
+    </group>
+  ))
+}
+function Patch({ r, c, g }) {
+  const path = React.useMemo(() => patchRoute(r, c).points, [r, c])
+  const points = path.slice()
+  points[0] = where(g, 'connected:' + c.a, points[0])
+  points[points.length - 1] = where(g, 'connected:' + c.b, points.at(-1))
+  return <Lead path={points} r={0.061} color={c.lead === 'custom' ? amber : '#258ad0'} />
+}
+const plugColors = { AC: '#f5bd54', HDMI: '#b292ef', COM: '#43cef2' }
+function Preview({ d, state }) {
+  const app = d.running?.at(-1),
+    content = d.history.at(-1)?.output
+  const tex = React.useMemo(() => {
+    const c = document.createElement('canvas')
+    c.width = 384
+    c.height = 224
+    const ctx = c.getContext('2d')
+    const bg = ctx.createLinearGradient(0, 0, 384, 224)
+    bg.addColorStop(0, '#102641')
+    bg.addColorStop(1, '#2186c0')
+    ctx.fillStyle =
+      state === 'off' ? '#080d12' : state === 'running' || state === 'locked' ? bg : '#091120'
+    ctx.fillRect(0, 0, 384, 224)
+    if (state === 'running') {
+      ctx.fillStyle = '#dae4ee'
+      ctx.fillRect(0, 200, 384, 24)
+      for (let i = 0; i < 5; i++) {
+        ctx.fillStyle = ['#0c6de4', '#efb857', '#27384a', '#09877f', '#366592'][i]
+        ctx.fillRect(131 + i * 27, 205, 14, 14)
+      }
+      if (app) {
+        const term = ['PowerShell', 'Command Prompt'].includes(app)
+        ctx.fillStyle = term ? '#10151b' : '#ecf3fc'
+        ctx.fillRect(38, 30, 305, 140)
+        ctx.fillStyle = term ? 'white' : '#193552'
+        ctx.font = 'bold 20px Segoe UI'
+        ctx.fillText(app, 51, 56)
+        ctx.font = '14px Consolas'
+        const rows = term ? (content || '').split('\n').slice(-5) : [d.host, d.os, d.ip]
+        rows.forEach((line, i) => ctx.fillText(line, 51, 84 + 16 * i, 276))
+      }
+    }
+    if (state !== 'off' && (!app || state !== 'running')) {
+      ctx.font = 'bold 26px Segoe UI'
+      ctx.fillStyle = 'white'
+      ctx.textAlign = 'center'
+      ctx.fillText(state === 'running' ? d.host : state.toUpperCase(), 192, 119)
+    }
+    const map = new T.CanvasTexture(c)
+    map.colorSpace = T.SRGBColorSpace
+    return map
+  }, [state, app, content, d.host, d.ip, d.os])
+  React.useEffect(() => () => tex.dispose(), [tex])
+  return (
+    <mesh>
+      <planeGeometry args={[2.121, 1.261]} />
+      <meshBasicMaterial map={tex} />
+    </mesh>
+  )
+}
+function EquipmentPower({ id, w, guide, g }) {
+  const d = w.nodes[id],
+    b = d?.powerState || {}
+  const hint = guide && nextControl(w).key
+  if (!d) return null
+  return Object.entries(panelParts[id] || {}).map(([part, [name, x, y, z]]) => {
+    const slot = !!plugColors[name],
+      connected = slot && b[part],
+      key = connected ? 'jack:' + id + ':' + part : 'panel:' + id + ':' + part
+    if (name === 'SCREEN') {
+      if (id === 'LT01' && !b.lid) return null
+      return (
+        <group key={part} position={[x, y, z + 0.014]} userData={{ tag: key }}>
+          <Preview d={d} state={signal(w, id)} />
+          <Grip at={[0, 0, 0]} size={[2.1, 1.28, 0.18]} tag={key} />
+          <Cube
+            at={[0, 0.702, -0.04]}
+            size={[1.44, 0.075, 0.15]}
+            color={hint === key ? mint : '#253548'}
+          />
+          <Print line={['DISPLAY', 0, 0.741, -0.04, 1.05]} />
+        </group>
+      )
+    }
+    const lit = part === 'power' ? d.on : part === 'input' ? b.input === 'HDMI' && b.monitor : !!b[part]
+    const color = slot ? plugColors[name] : lit ? mint : part === 'reset' ? '#ee775d' : '#c4d4e6'
+    const width = Math.min(0.48, id === 'PC01' ? 0.34 : 0.44)
+    return (
+      <group key={part} position={[x, y, z]} userData={{ tag: key }}>
+        {part === 'power' && (
+          <Dot
+            at={[width * 0.41, 0.051, 0.109]}
+            color={lit ? mint : b.due ? amber : '#536575'}
+            r={0.035}
+          />
+        )}
+        {part === 'ac' && id === 'SW01' && (
+          <Dot at={[0.24, 0.046, 0]} color={d.on ? mint : b.due ? amber : '#536575'} r={0.05} />
+        )}
+        <Cube
+          at={[0, -0.045, 0]}
+          size={[width + 0.04, 0.11, 0.311]}
+          color={hint === key ? mint : '#162330'}
+        />
+        <Cube at={[0, 0.023, 0]} size={[width, 0.045, 0.259]} color={color} />
+        {connected && !held(g, key) && (
+          <Cube at={[0, 0.1, 0]} size={[width - 0.03, 0.17, 0.216]} color="#344352" />
+        )}
+        <Print keycap dark={!connected} line={[name, 0, connected ? 0.19 : 0.05, 0, width * 0.94]} />
+        <Grip tag={key} at={[0, 0.06, 0]} size={[width + 0.03, 0.23, 0.31]} />
+      </group>
+    )
+  })
+}
+function Leads({ w, g, guide }) {
+  const r = w.room,
+    hint = guide && nextControl(w).key
+  return (
+    <>
+      {Object.entries(rackPlugs).map(([kind, at]) => {
+        const key = 'lead:' + kind,
+          tag = { tag: key },
+          p = where(g, key, at)
+        return (
+          <group key={key} userData={tag}>
+            <Cube
+              at={[at[0], 0.14, at[2]]}
+              size={[0.69, 0.16, 0.74]}
+              color={hint === key ? mint : '#192936'}
+            />
+            <Cube at={p} size={[0.45, 0.23, 0.38]} color={plugColors[kind]} />
+            <Cube at={[p[0], p[1], p[2] - 0.24]} size={[0.32, 0.17, 0.14]} color="#b7bfc6" />
+            <Print keycap dark line={[kind, p[0], p[1] + 0.126, p[2], 0.439]} />
+            {held(g, key) && <Lead path={[at, above(at, 0.51), g.tip]} color={plugColors[kind]} />}
+          </group>
+        )
+      })}
+      {Object.entries(panelParts).flatMap(([id, parts]) =>
+        Object.entries(parts).map(([part, [name]]) => {
+          const p = contactAt(r, id, part),
+            k = 'jack:' + id + ':' + part
+          if (!p || !plugColors[name] || !w.nodes[id]?.powerState?.[part]) return null
+          const end = where(g, k, above(p, 0.127))
+          const base = name === 'HDMI' ? contactAt(r, id, 'ac') : [p[0] - 0.13, 0.063, p[2] - 0.64]
+          return (
+            <group key={k}>
+              <Lead
+                path={[
+                  base,
+                  [base[0] - 0.2, end[1] + 0.06, base[2] - 0.06],
+                  [end[0], end[1] + 0.14, end[2] - 0.21],
+                  end,
+                ]}
+                r={0.032}
+                color={name === 'AC' ? '#19232b' : plugColors[name]}
+              />
+              {held(g, k) && <Cube at={end} size={[0.33, 0.19, 0.31]} color={plugColors[name]} />}
+            </group>
+          )
+        }),
+      )}
+    </>
+  )
+}
 export function Room({ w, labels, guide, grip: g }) {
   const r = w.room,
     needed = plan.find((pair) => !connected(r, pair))
   return (
     <>
       {[-7.051, 7.05].map((x) => (
-        <Cube key={x} at={[x, 0.032, 0]} size={[2.49, 0.066, 8.22]} color="#293e51" />
+        <Cube key={x} at={[x, 0.032, 0]} size={[2.49, 0.066, 8.22]} color="#41494c" />
       ))}
+      <Cube at={[0, 0.025, 4.098]} size={[11.72, 0.04, 0.41]} color="#7d8586" />
+      {[-1, 1].map((s) => (
+        <Cube key={s} at={[0, 0.087, 4.098 + s * 0.211]} size={[11.72, 0.144, 0.041]} color="#5a6060" />
+      ))}
+      {Array.from({ length: 8 }, (_, i) => (
+        <Cube
+          key={i}
+          at={[7.05, 0.107, -4.061 + i * 1.15]}
+          size={[2.398, 0.087, 0.048]}
+          color="#677073"
+        />
+      ))}
+      <Leads {...{ w, g, guide }} />
+      <Print line={['PATCH LEADS', -7.05, 0.071, -3.601, 1.75]} />
       {Object.entries(fixtures).map(([id, [name, [x, z], , width, depth]]) => {
         const placed = !!r.placed[id],
           on = w.nodes[id] && linked(w, w.nodes[id]),
@@ -710,13 +1129,61 @@ export function Room({ w, labels, guide, grip: g }) {
         const pos = where(g, id, anchor(w, id))
         return (
           <group key={id}>
+            {['SW01', 'PP'].includes(id) && (
+              <Rails width={width} depth={depth} x={placed ? pos[0] : x} z={placed ? pos[2] : z} />
+            )}
             {!placed && (
               <>
                 <Cube at={[x, 0.019, z]} size={[width, 0.035, depth]} color="#6c8ea6" alpha={0.31} />
                 {labels && <Mark at={[x, 0.073, z]}>{id}</Mark>}
+                {guide && (
+                  <Print
+                    line={[
+                      {
+                        PP: '02    PATCH',
+                        SW01: '01    ACCESS',
+                        R01: '03    EDGE',
+                        DC01: '04    SERVER',
+                        WA: '05    WALL',
+                        PC01: '06    DESK',
+                        LT01: '07    MOBILE',
+                      }[id],
+                      x,
+                      0.043,
+                      z,
+                      Math.min(width * 0.72, 1.61),
+                    ]}
+                  />
+                )}
               </>
             )}
-            <Part id={id} at={pos} scale={placed || drag ? 1 : 0.427} angle={drag ? g.angle : 0} />
+            {placed && !drag && id === 'LT01' && !w.nodes.LT01.powerState?.lid ? (
+              <group position={pos} userData={{ tag: id }}>
+                <Cube at={[0, 0.12, 0]} size={[2.36, 0.236, 1.4]} color="#445060" />
+                <Print line={['LT01   •   CLOSED', 0, 0.244, 0, 1.34]} />
+                <EquipmentPower {...{ id, w, guide, g }} />
+              </group>
+            ) : (
+              <Part id={id} at={pos} scale={placed || drag ? 1 : 0.427} angle={drag ? g.angle : 0}>
+                {placed && !drag && <EquipmentPower {...{ id, w, guide, g }} />}
+                {placed &&
+                  !drag &&
+                  ['SW01', 'R01', 'PP', 'WA'].includes(id) &&
+                  ends(id).map((p, i) => (
+                    <Print
+                      key={p}
+                      dark={id === 'WA'}
+                      line={[
+                        String(i + 1),
+                        (i - (fixtures[id][2] - 1) / 2) * 0.57,
+                        { SW01: 0.612, PP: 0.441, R01: 0.443, WA: 0.392 }[id],
+                        depth / 2 - 0.095,
+                        0.41,
+                      ]}
+                    />
+                  ))}
+              </Part>
+            )}
             {!placed && !drag && <Grip tag={id} at={above(pos, 0.203)} size={[1.91, 0.38, 0.88]} />}
             {labels && (
               <Mark
@@ -739,10 +1206,17 @@ export function Room({ w, labels, guide, grip: g }) {
                 return (
                   <group key={port}>
                     <Dot
-                      at={pt}
-                      r={0.098}
-                      color={wired ? (on || !w.nodes[id] ? mint : amber) : '#899cb3'}
+                      at={[pt[0] - 0.143, pt[1] + 0.17, pt[2] - 0.041]}
+                      r={0.051}
+                      color={livePort(w, port) ? mint : wired && w.nodes[id] ? amber : '#4d5758'}
                     />
+                    {!wired && w.nodes[id] && (
+                      <Grip
+                        tag={'panel:' + id + ':port' + port.split(':')[1]}
+                        at={pt}
+                        size={[0.42, 0.42, 0.4]}
+                      />
+                    )}
                     {wired && <Part id="plug" tag={tag} at={where(g, tag, pt)} scale={0.297} />}
                     {wired && <Grip tag={tag} at={pt} size={[0.435, 0.527, 0.586]} />}
                     {labels && (
@@ -815,23 +1289,9 @@ export function Room({ w, labels, guide, grip: g }) {
           </Mark>
         </>
       )}
-      {r.cables.map((c) => {
-        const a = where(g, 'connected:' + c.a, socket(r, c.a)),
-          b = where(g, 'connected:' + c.b, socket(r, c.b))
-        const path = [
-          a,
-          [a[0], 0.21, a[2] + 0.424],
-          ...(c.via === 'duct'
-            ? [
-                [a[0], 0.194, 3.86],
-                [b[0], 0.194, 3.86],
-              ]
-            : [[(a[0] + b[0]) / 2, 0.14, Math.max(a[2], b[2]) + 0.774]]),
-          [b[0], 0.21, b[2] + 0.424],
-          b,
-        ]
-        return <Lead key={c.a} path={path} r={0.071} color={c.lead === 'custom' ? amber : '#38a9ea'} />
-      })}
+      {r.cables.map((c) => (
+        <Patch key={c.a} {...{ r, c, g }} />
+      ))}
     </>
   )
 }
@@ -839,7 +1299,8 @@ export function Feedback({ guide, w, task, grip: g, labels, explode, hover }) {
   if (explode) return null
   const key = g?.key || task?.key,
     sites = key ? contacts(w, key) : []
-  const from = key ? anchor(w, key) : null
+  const [type, id, part] = (key || '').split(':')
+  const from = type === 'panel' && w.room ? contactAt(w.room, id, part) : key ? anchor(w, key) : null
   const handle =
     key === 'Cat6' || key === 'Cat5e'
       ? [from[0] + 0.76, 0.245, from[2]]
@@ -848,6 +1309,35 @@ export function Feedback({ guide, w, task, grip: g, labels, explode, hover }) {
         : from
   return (
     <>
+      {hover && !g && !hover.startsWith('bolt:') && anchor(w, hover) && (
+        <Ring at={above(anchor(w, hover), 0.196)} muted r={0.244} />
+      )}
+      {guide &&
+        g?.moving &&
+        !g.site &&
+        sites
+          .filter((t) => t.name === task?.target)
+          .map((t) => {
+            const dims = bounds[key === 'ram2' ? 'ram1' : key]
+            if (
+              !dims ||
+              t.motion !== 'push' ||
+              t.name === 'cut' ||
+              t.name === 'trim' ||
+              t.name === 'crimp' ||
+              t.name === 'insert'
+            )
+              return null
+            return (
+              <Cube
+                key={'preview' + key}
+                at={above(t.at, dims[4] * 0.5)}
+                size={dims.slice(3)}
+                color={g.angle ? '#ff9851' : '#58d6a5'}
+                alpha={0.19}
+              />
+            )
+          })}
       {guide && handle && !g?.moving && <Ring at={above(handle, 0.125)} r={0.328} />}
       {sites
         .filter(

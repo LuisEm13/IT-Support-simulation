@@ -222,11 +222,12 @@ export function administrative(w, d, type, p, fail) {
   if (type === 'pref') {
     d.prefs ??= {}
     d.prefs[p.name] = p.value
-    if (p.name === 'wifi' && p.value) d.adapter = !!d.driver
+    if (p.name === 'wifi' && !p.value) delete d.ssid
     return ''
   }
   if (type === 'running') {
     d.running = p.names
+    if (!p.names.includes('PowerShell')) delete d.elevated
     if (p.launched) {
       d.openCounts ??= {}
       d.openCounts[p.launched] = (d.openCounts[p.launched] || 0) + 1
@@ -249,7 +250,8 @@ export function administrative(w, d, type, p, fail) {
     return p.label + (d[p.name] ? ' started.' : ' stopped.')
   }
   if (type === 'uninstall') {
-    d.apps = []
+    d.apps = d.apps.filter((name) => name !== 'PDF Reader')
+    delete d.reader
     return 'PDF Reader uninstalled.'
   }
   if (type === 'deviceDriver') {
